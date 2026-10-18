@@ -50,12 +50,76 @@
 ## 4. 上传与发布
 
 - 构建：`npm run build:itch` / `npm run build:newgrounds`（`client/`），把 `dist/` 整个打 zip。
+  **zip 内路径必须是正斜杠**：Windows PowerShell 5.1 的 `Compress-Archive` 会写出 `static\xxx.png` 这种反斜杠路径，
+  itch 解压后 `index.html` 能打开，但 `static/` 下全部 404，页面只剩一张空白纸（2026-10-17 首传时踩到）。
+  用 Python `zipfile`（`arcname` 用 `/`）或 7-Zip 打包；上传前数一下包里的 `static\`，应为 0。
+- itch 嵌入页里点 Run game 后游戏真正跑起来，才算上传完成。
 - itch.io：Kind of project = HTML，勾 "This file will be played in the browser"，视口 1280×720，
   勾 Mobile friendly、Fullscreen button；定价 No payments。
-- Newgrounds：Games 投稿上传 zip，尺寸同上，勾 "Enable fullscreen"。
+- Newgrounds：Games 投稿上传 zip，尺寸同上，勾 Touchscreen friendly。编辑页自动保存（没有 Save 按钮），改完刷新一遍核对——
+  宽度和 Commentary 第一次没存住，要真的在字段里打字再移走焦点才落盘；文件栏显示 "13B" 是显示问题，Preview 能跑就行。
+  投稿协议要求：**用到 AI 必须在 Commentary 里写明用在哪、怎么用**（2026-10-17 已加 AI disclosure 段）；
+  第三方追踪要开局告知并可退出（我们是自家分析，入口告知条 + 设置里可关）。发布后先进 "Under Judgment"，由玩家投票决定去留。
+  2026-10-17 已发布：`https://www.newgrounds.com/portal/view/1057164`。
+  **2026-10-18 被删（blammed）**：审核期不到一天跌到 1.82/5。4 条评价（全在 10-17）都在骂 AI 美术和缩略图
+  （"slop"、"A LOT of things are AI ... the thumbnail too"），没有一条谈玩法。NG 社区按「是不是人做的」投票，不按画得好坏；
+  AI 声明又是协议强制要写的，躲不开。通知要求不得原样重投——**AI 美术（至少封面与主立绘）换成人画之前不再投 NG**。
+  同期 NG 漏斗（f4fd365a2，含约 3 次自测）：open 41 → tutorial_start 38 → beat_unit 33 → beat_building 15 → tutorial_complete 6，
+  `alive_60s` 12/41 ≈ 29%——即使没有 AI 这层，留存也离自测线很远。
 - 账号注册、上传、发帖由用户本人完成。上传包与商店页文案放在仓库根 `portal-uploads/`（`.git/info/exclude` 排除，不入库）。
 
 ## 5. 看数据
 
 与 CG 同一套查询（`notebook_wars_analytics`）：`boots_daily` / `funnel_anon_daily` 按 `platform = itch | newgrounds` 过滤；
 留存报表按 `signupPlatform` 分群。每周对一次 §1 的自测线。
+
+- 生产只读查询：`ssh funny-vps`，`docker exec -w /app server-analyticsvc-1 node -e "<脚本>"`，脚本里用
+  `process.env.NW_ANALYTICS_MONGO_URI` 连库（不要把连接串打印出来）。
+- 2026-10-17 上线当天核对过：itch / newgrounds 两个渠道都正确落库（各 3 次 boot），另有 3 条 `unknown` 在 10:07–10:18 UTC，
+  是渠道打标上线前的测试。itch 漏斗 `open 9 / loaded 2`，差值来自反斜杠 zip 那几次打开（资源 404，加载不起来）。
+- **10-17 当天全部是自测流量**，对照自测线时从 2026-10-18 起算。
+- **2026-10-18 itch 现状**：两天共 14 次 boot（10-17 的 11 次大多是自测和坏包），10-18 到 09:54 UTC 只有 3 次——
+  已被收录（按全名可搜到），但 itch 不给新游戏推流，不自己引流一天只有个位数，对照自测线没有统计意义。
+
+## 6. itch 引流
+
+文档依据：itch「Getting indexed」与「Quality guidelines」（2026-10-18 读过）。要点：
+- 收录只看：公开、有封面、可在浏览器玩、没开限制访问；新卖家才排人工审核，我们是免费游戏不涉及。
+- 搜索**只按标题**匹配，正文和标签都不进搜索；站内另有 3 个同名 "Notebook Wars"，所以 itch 标题改成 `Nivara: Notebook Wars`。
+- 标签只用于 Browse 页：优先选建议标签，不重复 metadata 已有的分类（多人用 Multiplayer 字段，不加 `multiplayer` 标签），乱加会被取消收录。
+- 用了生成式 AI 必须勾编辑页的 **AI Disclosure**，勾了会进 "AI Assisted" 浏览页；没有投票删帖机制，最坏是少曝光。
+- "Most Recent" 一天上百款，等于没曝光；排名靠真人访问与互动。自我推广只能发在论坛的 Release Announcements 版块。
+- 推广顺序：页面设置（标题 / metadata / AI 披露）→ devlog（进邮件推送）→ Release Announcements → 隔天 Reddit
+  （r/WebGames、r/playmygame、r/itchio，各版每周最多一帖）。各渠道错开发，第二天按 `boots_daily` 对比各自带来的量。
+  文案草稿在 `portal-uploads/ITCH_PROMO.md`（不入库）。
+- itch 后台 Analytics 的「页面浏览 → Play」与 referrer 只有作者账号能看，需要用户提供。
+- **2026-10-18 执行记录**（约 12:30 UTC）：
+  - 页面改名 `Nivara: Notebook Wars`；贴 YouTube 预告片 `https://youtu.be/G0AFyzLaUnw`；封面换成 GIF；长描述末尾加 About AI 段；
+    标签换成 10 个，`card-game` 被 itch 并进 Genre 显示。AI Disclosure 勾的是 Graphics / Code / Text。
+  - 同日发出：devlog `https://tao-wang.itch.io/notebook-wars/devlog/1714406/...`，
+    Release Announcements `https://itch.io/t/7157937/...`（版规要求帖内至少一张图或一段视频，嵌的是预告片）。
+  - Reddit 定在 10-19 发。10-19 起按天对比 `boots_daily`（platform = itch）。
+- 编辑页自动化备忘：封面按钮的 `<input type=file>` 是点击时临时创建、挂在 `<html>` 下，不在 body 里；
+  描述走 Redactor，写进 `.redactor-in` 后要真按一次键才会同步回 textarea；标签是 selectize（`input.selectize.addItem`）。
+
+## 7. 宣传片与 GIF 封面（itch 页面）
+
+itch 建议页面放预告片 / 动图封面提高「进页 → 开玩」转化。素材必须是**真实对局录屏**（不用任何 AI 生成画面）。
+产物放 `portal-uploads/images/`（不入库）：
+
+- `trailer_1280x720.mp4`：1280×720、30 fps、H.264、无音轨，25 s 左右，可直接传 YouTube 后贴到 itch。
+- `itch_cover_630x500.gif`：630×500、10 fps、64 色、< 3 MB，无闪烁（对局本身没有全屏闪白；剪辑只用硬切，不加转场）。
+
+重新生成：
+
+1. 起本地后端 + e2e 客户端（9096），步骤见 `art/scripts/capture-store-screenshots.mjs` 文件头（Mongo rs0 + metaserver/commercial/worldsvc，Redis 可不起）。不需要种账号。
+2. `node art/scripts/capture-trailer.mjs <outDir>`：有头 Chrome（`channel: 'chrome'`，真 GPU，约 58 fps；无头 swiftshader 只有几帧，像幻灯片）注册新账号 → 练习赛打 AI，
+   脚本按「先防最深入的敌人、否则集中一路推进、攒墨打贵卡」自动拖牌，CDP screencast 存 JPEG 帧 + `frames.txt`（ffmpeg concat 清单，含真实帧间隔）+ `events.json`（出牌 / 双方基地血量 / 结束时刻）。
+   练习赛 AI 难度每局随机 1–6，输了脚本退出码 2，循环重跑到赢为止。录制期间别遮挡那个 Chrome 窗口。
+3. 挑片段：开局拖牌 → 推进 → 敌方基地掉血 → 「You Win!」→ VICTORY 结算页。
+   **以 `full.mp4` 的时间为准，别直接用 `events.json` 的时刻**：screencast 帧时间戳与墙钟不完全同步，转成恒定帧率后整段比墙钟长约 7%（rec7：墙钟 192 s → 视频 207 s，越往后偏得越多）。
+   `events.json` 只用来大致定位，再对 `full.mp4` 出联系表（`ffmpeg -ss <s> -i full.mp4 -vf "fps=1,scale=320:-1,tile=5x5" -frames:v 1 sheet.png`）看画面上的对局时钟定准切点。
+4. `node art/scripts/encode-trailer.mjs <recDir> portal-uploads/images "<mp4 段>" "<gif 段>"`：
+   首次运行先把 `frames.txt` 转成恒定 30 fps 的 `<recDir>/full.mp4`，再按段 `trim`/`concat` 硬切出 MP4（crf 18）和 GIF
+   （裁掉两侧涂鸦边 `crop=880:698:200:0` → 630×500、10 fps、64 色、不抖动——纸纹上抖动是逐帧噪点，白占约 25% 体积）。
+   本次（rec7）用的是 `"27.5-34.5,91.5-96,189-205.5" "192.5-206"` → MP4 28 s / 3.8 MB，GIF 13.5 s / 2.5 MB，两者都收在胜利结算页。

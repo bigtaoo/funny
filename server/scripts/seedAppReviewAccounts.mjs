@@ -16,7 +16,10 @@
 //                        both accounts share one password so reviewers only have one to type)
 //
 // Optional: NW_API_ORIGIN (default https://api.gamestao.com), NW_REVIEW_LOGIN, NW_REVIEW2_LOGIN,
-// NW_REVIEW_FAMILY_TAG (default APRV), NW_REVIEW_SECT_TAG (default APRV).
+// NW_REVIEW_FAMILY_TAG (default APRV), NW_REVIEW_SECT_TAG (default APRV),
+// NW_REVIEW_PLATFORM (default ios) — the X-NW-Platform the requests declare. Recharged coins are
+// bucketed per store (ADR-020): coins the reviewer bought through StoreKit can only be spent by an
+// `ios` session, so a request without the header sees a 0 balance.
 //
 // Costs real coins on the main account: 5000 for founding the sect (once) and 50 per world-chat
 // post that is missing. review2 spends nothing.
@@ -26,6 +29,7 @@ const MAIN_LOGIN = process.env.NW_REVIEW_LOGIN ?? 'appstore.review@gamestao.com'
 const SECOND_LOGIN = process.env.NW_REVIEW2_LOGIN ?? 'appstore.review2@gamestao.com';
 const FAMILY_TAG = (process.env.NW_REVIEW_FAMILY_TAG ?? 'APRV').toUpperCase();
 const SECT_TAG = (process.env.NW_REVIEW_SECT_TAG ?? 'APRV').toUpperCase();
+const PLATFORM = process.env.NW_REVIEW_PLATFORM ?? 'ios';
 const FAMILY_NAME = 'Ink Squad';
 const SECT_NAME = 'Paper Pact';
 const SECOND_DISPLAY_NAME = 'AppReview2';
@@ -79,6 +83,7 @@ async function call(method, path, token, body) {
     headers: {
       'content-type': 'application/json',
       'accept-language': 'en',
+      'x-nw-platform': PLATFORM,
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),

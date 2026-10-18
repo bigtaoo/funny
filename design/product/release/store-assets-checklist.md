@@ -144,7 +144,9 @@ tactics,pvp,multiplayer,card battle,lane,army,castle,sketch,doodle,paper,rts
 
 - 脚本：[`art/scripts/capture-store-screenshots.mjs`](../../../art/scripts/capture-store-screenshots.mjs)（Playwright 驱动 `TARGET=web-e2e` 的 `window.__nwE2E`，脚本头部写了完整前置条件）+ [`art/scripts/seed-screenshot-account.cjs`](../../../art/scripts/seed-screenshot-account.cjs)（给账号灌进度/皮肤/段位，让画面不是空存档）。
 - 后端：本地一套即可，**不需要 Docker**——`mongod --replSet rs0`（worldsvc 要事务，单节点副本集就够）+ metaserver + commercial + worldsvc，Redis 可缺省。
-- 金币走 dev IAP 桩（`shopCb.recharge()`）真实发放，不手改存档（metaserver 会按 commercial 账本对账，手改的余额下次登录即被清零）。
+- 金币走 dev IAP 桩（`shopCb.recharge()`）真实发放，不手改存档（metaserver 会按 commercial 账本对账，手改的余额下次登录即被清零）。**尽力而为**：当前界面没有 `recharge` 钩子时只打日志 `coins: no recharge hook on <screen>` 跳过，不再中断整轮（余额就显示种子账号原值）。
+- **2026-10-17 跟进启动流程改版**：开局已从 `intro` → `consent` 两道门改成一道 `entryGate`（年龄 + 同意一次答完，与 `client/test/browser/lib/nwE2E.ts` 的 `bootToLogin` 同一步）；进大厅会连环弹首日卡片（`firstRewardLoop`：抽卡赠礼 → 每日卡，后者会自己跳到 `daily` 屏），所以脚本的 `backToLobby()` 只在「没有待处理引导、且停在 `lobby` 不再跳走」时才算回到大厅。
+- 已知仍过时：战斗段拖卡的手牌槽位算法（`(i + 4.5) / 6 * width`）和当前手牌布局对不上（1280×720 下六张牌中心约 x≈293/432/570/709/848/986、y≈660），拖不出去也不报错，只是战斗截图兵少。itch / Newgrounds 那批（[`WEB_PORTALS.md`](../../game/WEB_PORTALS.md)）的战斗图是另挑的帧。
 - **图标 / 横幅（2026-08-18 同批打通，都不需要 AI 出图）**：
   - [`art/scripts/make-store-icons.mjs`](../../../art/scripts/make-store-icons.mjs) 从现有 `art/logo/logo-simple.png`（扁平简版，当年就是为小尺寸做的）派生 iOS 1024 + Play 512。**选简版不是随手**：把手绘版 `logo.png` 和简版一起缩到 60/120px 并排比过——手绘版的细墨线 + 横格纸纹在 60px 全塌，简版三支笔交叉仍清晰。深蓝底板 `#2E4055` + 压平去 alpha + 不带圆角（Apple 硬性要求，圆角由系统裁）。
   - [`art/scripts/render-store-banners.mjs`](../../../art/scripts/render-store-banners.mjs) 出 Play 特征图 1024×500 + 微信分享图 500×400。**在浏览器里用 HTML/CSS 渲染再截图**，因为这两个是唯一带文字的素材，而游戏 UI 本身就是 `monospace` + 纸面 + 横格/红边距（`sketchUi.ts`）——同一媒介出图才不会"外面做的图跟游戏不像一家"。刻意不用游戏截图：Play 官方口径是特征图放 logo + 极简文字（会被裁切并叠平台 UI），游戏画面的活由截图承担。
@@ -358,14 +360,19 @@ Friends（0 个好友）、Mail（无邮件）、World 聊天（空）、Sect（
 赛季分片在家族建好**之后**才解析（分片选择是「宗门 > 家族 > 独行」，先同族才能保证两人落在同一分片），
 两个号解析出的 `worldId` 不一致时脚本会打警告。
 
-**金币要先补**：2026-10-14 首跑在建宗门那步报 `INSUFFICIENT_FUNDS`——截图里审核员那 26,955 是沙盒购买时的显示值，
-主号实际余额不够 5000（注册时就是故意 0，见上表）。补法走 admin 补偿工单（OPS_DESIGN §3），单张上限
-`COMP_COINS_CAP_PER_TICKET` = 2500，所以开 **3 张 2500**（宗门 5000 + 世界聊天 2×50，余量留给下次重跑）发给主号
-`publicId 104496720`。脚本会先自动领取主号未领的系统金币邮件、打印余额；钱不够的付费步骤只警告跳过、退出码 3，
-其余步骤照常完成，补完钱重跑即可。首跑结果：注册 review2（`publicId 719346582`）、好友、私聊、家族 `fam:APRV`
+**金币按平台分桶（ADR-020）**：2026-10-14 首跑在建宗门那步报 `INSUFFICIENT_FUNDS`，第二跑打印余额 0。
+查生产 commercial 库：主号 `wallets.coins`（通用免费池）= 0，`recharged.apple` = 26,955——审核员 10-14 在沙盒买的
+`coins.t9999`（27,000）进的是 **Apple 桶**，只有声明 `X-NW-Platform: ios` 的请求能花、能看到。脚本最初不带这个头，
+被当成 web 会话，所以看到 0。现在脚本默认带 `x-nw-platform: ios`（`NW_REVIEW_PLATFORM` 可改），
+用审核员自己买的币建宗门、发世界聊天，不需要补币。万一 Apple 桶也不够，再走 admin 补偿工单
+（单张上限 `COMP_COINS_CAP_PER_TICKET` = 2500，进通用池），脚本会自动领取主号未领的系统金币邮件；
+钱不够的付费步骤只警告跳过、退出码 3，其余步骤照常完成。首跑结果：注册 review2（`publicId 719346582`）、好友、私聊、家族 `fam:APRV`
 + 公告 + 群聊均已完成，分片 `s1-2`。
 
-**每次提审前重跑一次**：世界 / 家族 / 宗门聊天 7 天过期，私聊和邮件 30 天过期；已有内容不会重复发。
+**✅ 2026-10-18 已在生产灌完**：review2 `publicId 719346582`；家族 `fam:APRV`、宗门 `s:s1-2:APRV`（分片 `s1-2`，
+花的是 Apple 桶 5000）；私聊 4 条、家族群聊 3 条、宗门群聊 2 条、世界聊天 2 条、双向邮件各 1 封。
+
+**每次提审前重跑一次**：所有聊天和邮件都是 30 天过期（群聊 2026-10-18 前是 7 天，已延长，覆盖约两周的审核排队）；已有内容不会重复发。
 
 ```bash
 NW_REVIEW_PASSWORD='<funny-appstore-review 的口令>' node D:/funny/server/scripts/seedAppReviewAccounts.mjs

@@ -361,8 +361,13 @@ export function truncateOrgName(name: string, maxWidth: number = ORG_NAME_WIDTH_
   }
   return out;
 }
-/** Family channel message retention duration (seconds); TTL anchor field must be a BSON Date (see FamilyMessageDoc note in db.ts). */
-export const FAMILY_MSG_RETENTION_SEC = 7 * 24 * 3600; // 7 days
+/**
+ * Group channel message retention (seconds) — family, sect and nation/world chat all use it. TTL anchor field
+ * must be a BSON Date (see FamilyMessageDoc note in db.ts). 30 days, matching DMs (CHAT_RETENTION_SEC) and mail
+ * (MAIL_DEFAULT_TTL_SEC); it was 7 days until 2026-10-18, when App Review's ~2-week queue outlived the seeded
+ * demo chat. Existing TTL indexes are migrated in place by ensureTtlIndex.
+ */
+export const FAMILY_MSG_RETENTION_SEC = 30 * 24 * 3600; // 30 days
 /**
  * Siege battle-report retention (seconds, 2026-07-27 audit finding: sieges had no TTL at all). resetSeason's
  * batch-delete already wipes worldId-scoped sieges at every season reset, so this is a safety net for a

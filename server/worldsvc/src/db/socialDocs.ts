@@ -3,7 +3,7 @@
 // shapes (family/sect/nation) + the per-capital nation record. Family identity/roster itself lives in
 // socialsvc (see the removed-mirror note this file inherited from db.ts's header history).
 import type { Collection } from 'mongodb';
-import { FAMILY_MSG_RETENTION_SEC, type EmblemKey, type ResourceType } from '@nw/shared';
+import { FAMILY_MSG_RETENTION_SEC, ensureTtlIndex, type EmblemKey, type ResourceType } from '@nw/shared';
 
 /** Sect (S8-4b, §2.1/§8.2): a faction organisation composed of families within a region. Members = families whose sectId (mirrored on socialsvc's FamilyDoc) points to this sect. */
 export interface SectDoc {
@@ -89,7 +89,7 @@ export interface SectMessageDoc {
   ts: Date;
 }
 
-/** Nation/world public channel message (B7, §6.4). ts must be BSON Date (TTL anchor field, auto-cleared after 7 days). */
+/** Nation/world public channel message (B7, §6.4). ts must be BSON Date (TTL anchor field, auto-cleared after 30 days). */
 export interface NationMessageDoc {
   _id: string; // `nm:{worldId}:{ts_epoch}:{seq}`
   worldId: string;
@@ -121,7 +121,7 @@ export interface NationDoc {
   rev: number;
 }
 
-/** Social/nation-domain indexes. `FAMILY_MSG_RETENTION_SEC` doubles as the 7-day TTL for all three channel shapes. */
+/** Social/nation-domain indexes. `FAMILY_MSG_RETENTION_SEC` doubles as the 30-day TTL for all three channel shapes. */
 export async function ensureSocialIndexes(
   sects: Collection<SectDoc>,
   familyMessages: Collection<FamilyMessageDoc>,
@@ -130,18 +130,18 @@ export async function ensureSocialIndexes(
   nations: Collection<NationDoc>,
 ): Promise<void> {
   await familyMessages.createIndex({ familyId: 1, ts: -1 });
-  // TTL: auto-delete after 7 days (ts is a BSON Date field; Mongo TTL only works on Date).
-  await familyMessages.createIndex({ ts: 1 }, { expireAfterSeconds: FAMILY_MSG_RETENTION_SEC });
+  // TTL: auto-delete after 30 days (ts is a BSON Date field; Mongo TTL only works on Date).
+  await ensureTtlIndex(familyMessages, 'ts', FAMILY_MSG_RETENTION_SEC);
   // Sect (S8-4b): TAG unique within worldId; listed by worldId; member families queried via socialsvc's family.sectId mirror.
   await sects.createIndex({ worldId: 1, tag: 1 }, { unique: true });
   await sects.createIndex({ worldId: 1 });
   await sectMessages.createIndex({ sectId: 1, ts: -1 });
-  await sectMessages.createIndex({ ts: 1 }, { expireAfterSeconds: FAMILY_MSG_RETENTION_SEC });
+  await ensureTtlIndex(sectMessages, 'ts', FAMILY_MSG_RETENTION_SEC);
   // Staff purge by author (Guideline 1.2) — deleteMany({ senderId }) would otherwise COLLSCAN.
   await sectMessages.createIndex({ senderId: 1 });
-  // Nation/world public channel (B7): paginated by worldId + time descending; same 7-day TTL as family/sect channels.
+  // Nation/world public channel (B7): paginated by worldId + time descending; same 30-day TTL as family/sect channels.
   await nationMessages.createIndex({ worldId: 1, ts: -1 });
-  await nationMessages.createIndex({ ts: 1 }, { expireAfterSeconds: FAMILY_MSG_RETENTION_SEC });
+  await ensureTtlIndex(nationMessages, 'ts', FAMILY_MSG_RETENTION_SEC);
   await nationMessages.createIndex({ senderId: 1 });
   // Nation: unique by capital index within worldId
   await nations.createIndex({ worldId: 1, capitalIdx: 1 }, { unique: true });
