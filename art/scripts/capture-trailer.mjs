@@ -16,7 +16,7 @@
 // Out:  <outDir>/frames/NNNNN.jpg, <outDir>/frames.txt (ffmpeg concat list with real durations),
 //       <outDir>/events.json (match-clock offsets of plays, base-HP changes, game over) — used to
 //       locate the cut points roughly. Encoding to MP4/GIF: art/scripts/encode-trailer.mjs; see
-//       design/game/WEB_PORTALS.md §6.
+//       design/game/WEB_PORTALS.md §7.
 //
 // Headed Chrome (channel 'chrome') on purpose: the headless swiftshader path renders at a few fps,
 // which turns the match into a slideshow. Keep the window unobscured while it records.
