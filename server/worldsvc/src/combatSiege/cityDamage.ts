@@ -159,7 +159,7 @@ async function sectDisplayName(core: WorldCore, sectId: string): Promise<string 
  * Plus ONE system mail, to the player whose march landed the killing blow — a keepsake for the person who
  * actually did it. A sect can hold up to ~900 accounts (see `GW_PUSH_REDIS_CHANNEL`), so mailing the whole
  * membership on every capture of ~64 cities would be a faucet of mail, not a feature; the sect-channel
- * announcement already reaches everyone online and persists for the channel's 7-day TTL.
+ * announcement already reaches everyone online and persists for the channel's 30-day TTL.
  *
  * All of it is best-effort: an announcement failure must never roll back a capture that already committed.
  */

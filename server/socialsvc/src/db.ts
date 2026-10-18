@@ -3,7 +3,7 @@
 // P2 collections: friendEdges / friendRequests / blockList / conversations / chatMessages / mails / reports.
 import { MongoClient, Db, Collection } from 'mongodb';
 import type { FamilyRole, MailDoc, EmblemKey, ReportCategory, ReportChannel } from '@nw/shared';
-import { FAMILY_MSG_RETENTION_SEC, CHAT_RETENTION_SEC } from '@nw/shared';
+import { FAMILY_MSG_RETENTION_SEC, CHAT_RETENTION_SEC, ensureTtlIndex } from '@nw/shared';
 
 // ── P2 document types (originally in @nw/shared, moved here locally to decouple) ─────────────────────────────
 
@@ -258,7 +258,7 @@ export async function createSocialMongo(uri: string, dbName: string): Promise<So
 
     // familyMessages: auto-expired via TTL
     await familyMessages.createIndex({ familyId: 1, ts: -1 });
-    await familyMessages.createIndex({ ts: 1 }, { expireAfterSeconds: FAMILY_MSG_RETENTION_SEC });
+    await ensureTtlIndex(familyMessages, 'ts', FAMILY_MSG_RETENTION_SEC);
 
     // familyJoinRequests
     await familyJoinRequests.createIndex({ familyId: 1, status: 1 });
@@ -290,7 +290,7 @@ export async function createSocialMongo(uri: string, dbName: string): Promise<So
 
     // chatMessages: auto-expired via TTL
     await chatMessages.createIndex({ convId: 1, ts: -1 });
-    await chatMessages.createIndex({ ts: 1 }, { expireAfterSeconds: CHAT_RETENTION_SEC });
+    await ensureTtlIndex(chatMessages, 'ts', CHAT_RETENTION_SEC);
 
     // mails: auto-expired via TTL
     await mails.createIndex({ to: 1, createdAt: -1 });
