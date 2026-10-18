@@ -93,6 +93,14 @@
   （r/WebGames、r/playmygame、r/itchio，各版每周最多一帖）。各渠道错开发，第二天按 `boots_daily` 对比各自带来的量。
   文案草稿在 `portal-uploads/ITCH_PROMO.md`（不入库）。
 - itch 后台 Analytics 的「页面浏览 → Play」与 referrer 只有作者账号能看，需要用户提供。
+- **2026-10-18 执行记录**（约 12:30 UTC）：
+  - 页面改名 `Nivara: Notebook Wars`；贴 YouTube 预告片 `https://youtu.be/G0AFyzLaUnw`；封面换成 GIF；长描述末尾加 About AI 段；
+    标签换成 10 个，`card-game` 被 itch 并进 Genre 显示。AI Disclosure 勾的是 Graphics / Code / Text。
+  - 同日发出：devlog `https://tao-wang.itch.io/notebook-wars/devlog/1714406/...`，
+    Release Announcements `https://itch.io/t/7157937/...`（版规要求帖内至少一张图或一段视频，嵌的是预告片）。
+  - Reddit 定在 10-19 发。10-19 起按天对比 `boots_daily`（platform = itch）。
+- 编辑页自动化备忘：封面按钮的 `<input type=file>` 是点击时临时创建、挂在 `<html>` 下，不在 body 里；
+  描述走 Redactor，写进 `.redactor-in` 后要真按一次键才会同步回 textarea；标签是 selectize（`input.selectize.addItem`）。
 
 ## 7. 宣传片与 GIF 封面（itch 页面）
 
