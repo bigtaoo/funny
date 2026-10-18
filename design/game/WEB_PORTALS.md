@@ -61,6 +61,11 @@
   投稿协议要求：**用到 AI 必须在 Commentary 里写明用在哪、怎么用**（2026-10-17 已加 AI disclosure 段）；
   第三方追踪要开局告知并可退出（我们是自家分析，入口告知条 + 设置里可关）。发布后先进 "Under Judgment"，由玩家投票决定去留。
   2026-10-17 已发布：`https://www.newgrounds.com/portal/view/1057164`。
+  **2026-10-18 被删（blammed）**：审核期不到一天跌到 1.82/5。4 条评价（全在 10-17）都在骂 AI 美术和缩略图
+  （"slop"、"A LOT of things are AI ... the thumbnail too"），没有一条谈玩法。NG 社区按「是不是人做的」投票，不按画得好坏；
+  AI 声明又是协议强制要写的，躲不开。通知要求不得原样重投——**AI 美术（至少封面与主立绘）换成人画之前不再投 NG**。
+  同期 NG 漏斗（f4fd365a2，含约 3 次自测）：open 41 → tutorial_start 38 → beat_unit 33 → beat_building 15 → tutorial_complete 6，
+  `alive_60s` 12/41 ≈ 29%——即使没有 AI 这层，留存也离自测线很远。
 - 账号注册、上传、发帖由用户本人完成。上传包与商店页文案放在仓库根 `portal-uploads/`（`.git/info/exclude` 排除，不入库）。
 
 ## 5. 看数据
@@ -73,3 +78,18 @@
 - 2026-10-17 上线当天核对过：itch / newgrounds 两个渠道都正确落库（各 3 次 boot），另有 3 条 `unknown` 在 10:07–10:18 UTC，
   是渠道打标上线前的测试。itch 漏斗 `open 9 / loaded 2`，差值来自反斜杠 zip 那几次打开（资源 404，加载不起来）。
 - **10-17 当天全部是自测流量**，对照自测线时从 2026-10-18 起算。
+- **2026-10-18 itch 现状**：两天共 14 次 boot（10-17 的 11 次大多是自测和坏包），10-18 到 09:54 UTC 只有 3 次——
+  已被收录（按全名可搜到），但 itch 不给新游戏推流，不自己引流一天只有个位数，对照自测线没有统计意义。
+
+## 6. itch 引流
+
+文档依据：itch「Getting indexed」与「Quality guidelines」（2026-10-18 读过）。要点：
+- 收录只看：公开、有封面、可在浏览器玩、没开限制访问；新卖家才排人工审核，我们是免费游戏不涉及。
+- 搜索**只按标题**匹配，正文和标签都不进搜索；站内另有 3 个同名 "Notebook Wars"，所以 itch 标题改成 `Nivara: Notebook Wars`。
+- 标签只用于 Browse 页：优先选建议标签，不重复 metadata 已有的分类（多人用 Multiplayer 字段，不加 `multiplayer` 标签），乱加会被取消收录。
+- 用了生成式 AI 必须勾编辑页的 **AI Disclosure**，勾了会进 "AI Assisted" 浏览页；没有投票删帖机制，最坏是少曝光。
+- "Most Recent" 一天上百款，等于没曝光；排名靠真人访问与互动。自我推广只能发在论坛的 Release Announcements 版块。
+- 推广顺序：页面设置（标题 / metadata / AI 披露）→ devlog（进邮件推送）→ Release Announcements → 隔天 Reddit
+  （r/WebGames、r/playmygame、r/itchio，各版每周最多一帖）。各渠道错开发，第二天按 `boots_daily` 对比各自带来的量。
+  文案草稿在 `portal-uploads/ITCH_PROMO.md`（不入库）。
+- itch 后台 Analytics 的「页面浏览 → Play」与 referrer 只有作者账号能看，需要用户提供。
