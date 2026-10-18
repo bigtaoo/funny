@@ -19,3 +19,4 @@ export * from './mongo/balanceDocs';
 export * from './mongo/miscDocs';
 export * from './mongo/collections';
 export * from './mongo/client';
+export * from './mongo/ttlIndex';

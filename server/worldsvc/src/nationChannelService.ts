@@ -1,7 +1,7 @@
 // Nation/world public-channel service (B7, §6.4 social channels).
 // All players within the same world can post; messages are fanned out to online gateway members via
 // Redis pub/sub. Without Redis the service degrades to O(n) HTTP push. Offline members fetch
-// history via REST (TTL 7 days).
+// history via REST (TTL 30 days).
 import { randomBytes } from 'node:crypto';
 import { FAMILY_MSG_BODY_MAX, SlgError, censorChat, UNRESOLVED_SENDER_NAME, type ChatRegion, type WordlistCache } from '@nw/shared';
 import type { WorldCollections, NationMessageDoc } from './db';

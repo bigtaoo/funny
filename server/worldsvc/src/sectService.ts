@@ -11,7 +11,7 @@
 //   - Alliance: initiated by the sect leader; bidirectionally adds to allySectIds; each side capped at ≤ SECT_ALLY_CAP.
 //   - Leadership transition: family leaders vote to remove the current leader and nominate a replacement;
 //     votes/families ≥ SECT_REMOVAL_VOTE_RATIO triggers the transition.
-//   - Channel: sect members send/receive messages (persisted with TTL 7 days); real-time push (sect_broadcast)
+//   - Channel: sect members send/receive messages (persisted with TTL 30 days); real-time push (sect_broadcast)
 //     at scale uses Redis pub/sub; this slice uses REST polling for now
 //     (gatewayClient O(n) direct push is not suitable for ≤900 members, see SLG_DESIGN §9.3).
 //

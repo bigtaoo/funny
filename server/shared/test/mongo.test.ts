@@ -6,6 +6,7 @@ import { describe, it, expect, afterAll, vi } from 'vitest';
 import { MongoClient } from 'mongodb';
 import { createMongo } from '../src/mongo/client';
 import { isAnonymousAccount, type AccountDoc } from '../src/mongo/accountDocs';
+import { ensureTtlIndex } from '../src/mongo/ttlIndex';
 
 function uniqueDbName(): string {
   return `nw_shared_test_${Date.now()}_${Math.random().toString(36).slice(2)}`;
@@ -146,5 +147,31 @@ describe('isAnonymousAccount', () => {
 
   it('true when oauth is an empty array (no real credential)', () => {
     expect(isAnonymousAccount({ ...base, oauth: [] })).toBe(true);
+  });
+});
+
+describe('ensureTtlIndex', () => {
+  let client: MongoClient;
+  afterAll(async () => {
+    await client?.close();
+  });
+
+  it('creates the TTL index, is idempotent, and migrates a stale expireAfterSeconds in place', async () => {
+    client = await new MongoClient(process.env.NW_MONGO_URI!).connect();
+    const coll = client.db(uniqueDbName()).collection<{ ts: Date }>('messages');
+    const ttlOf = async () => (await coll.indexes()).find((i) => i.name === 'ts_1')?.expireAfterSeconds;
+
+    // Collection doesn't exist yet — must not throw on the index listing.
+    await ensureTtlIndex(coll, 'ts', 7 * 86400);
+    expect(await ttlOf()).toBe(7 * 86400);
+    await ensureTtlIndex(coll, 'ts', 7 * 86400);
+    expect(await ttlOf()).toBe(7 * 86400);
+
+    // The case plain createIndex rejects with IndexOptionsConflict: same key, new window.
+    await expect(coll.createIndex({ ts: 1 }, { expireAfterSeconds: 30 * 86400 })).rejects.toThrow();
+    await coll.insertOne({ ts: new Date() });
+    await ensureTtlIndex(coll, 'ts', 30 * 86400);
+    expect(await ttlOf()).toBe(30 * 86400);
+    expect(await coll.countDocuments()).toBe(1);
   });
 });

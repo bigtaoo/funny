@@ -509,7 +509,7 @@ export interface SectMsg {
 
 /**
  * Nation / world public channel message (B7, §6.4 social channels). worldsvc fans messages via Redis pub/sub to all online players within the same worldId;
- * falls back to O(n) HTTP push when Redis is unavailable. Offline members fetch history via REST (TTL 7 days).
+ * falls back to O(n) HTTP push when Redis is unavailable. Offline members fetch history via REST (TTL 30 days).
  */
 export interface NationMsg {
   worldId: string;

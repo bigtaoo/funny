@@ -28,7 +28,7 @@ export class SectChatService {
    * After writing to the DB, the message is fan-out to other online sect members via Redis pub/sub
    * (≤900 members; worldsvc publishes a single message to GW_PUSH_REDIS_CHANNEL; each gateway delivers
    * it to online members on that node; no Redis → gateway client falls back to O(n) HTTP push).
-   * Offline members retrieve history via REST polling (TTL 7 days).
+   * Offline members retrieve history via REST polling (TTL 30 days).
    */
   async sendMessage(
     worldId: string,

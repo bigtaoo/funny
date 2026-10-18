@@ -372,7 +372,7 @@ Friends（0 个好友）、Mail（无邮件）、World 聊天（空）、Sect（
 **✅ 2026-10-18 已在生产灌完**：review2 `publicId 719346582`；家族 `fam:APRV`、宗门 `s:s1-2:APRV`（分片 `s1-2`，
 花的是 Apple 桶 5000）；私聊 4 条、家族群聊 3 条、宗门群聊 2 条、世界聊天 2 条、双向邮件各 1 封。
 
-**每次提审前重跑一次**：世界 / 家族 / 宗门聊天 7 天过期，私聊和邮件 30 天过期；已有内容不会重复发。
+**每次提审前重跑一次**：所有聊天和邮件都是 30 天过期（群聊 2026-10-18 前是 7 天，已延长，覆盖约两周的审核排队）；已有内容不会重复发。
 
 ```bash
 NW_REVIEW_PASSWORD='<funny-appstore-review 的口令>' node D:/funny/server/scripts/seedAppReviewAccounts.mjs
