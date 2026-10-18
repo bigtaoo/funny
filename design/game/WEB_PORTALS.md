@@ -59,3 +59,25 @@
 
 与 CG 同一套查询（`notebook_wars_analytics`）：`boots_daily` / `funnel_anon_daily` 按 `platform = itch | newgrounds` 过滤；
 留存报表按 `signupPlatform` 分群。每周对一次 §1 的自测线。
+
+## 6. 宣传片与 GIF 封面（itch 页面）
+
+itch 建议页面放预告片 / 动图封面提高「进页 → 开玩」转化。素材必须是**真实对局录屏**（不用任何 AI 生成画面）。
+产物放 `portal-uploads/images/`（不入库）：
+
+- `trailer_1280x720.mp4`：1280×720、30 fps、H.264、无音轨，25 s 左右，可直接传 YouTube 后贴到 itch。
+- `itch_cover_630x500.gif`：630×500、10 fps、64 色、< 3 MB，无闪烁（对局本身没有全屏闪白；剪辑只用硬切，不加转场）。
+
+重新生成：
+
+1. 起本地后端 + e2e 客户端（9096），步骤见 `art/scripts/capture-store-screenshots.mjs` 文件头（Mongo rs0 + metaserver/commercial/worldsvc，Redis 可不起）。不需要种账号。
+2. `node art/scripts/capture-trailer.mjs <outDir>`：有头 Chrome（`channel: 'chrome'`，真 GPU，约 58 fps；无头 swiftshader 只有几帧，像幻灯片）注册新账号 → 练习赛打 AI，
+   脚本按「先防最深入的敌人、否则集中一路推进、攒墨打贵卡」自动拖牌，CDP screencast 存 JPEG 帧 + `frames.txt`（ffmpeg concat 清单，含真实帧间隔）+ `events.json`（出牌 / 双方基地血量 / 结束时刻）。
+   练习赛 AI 难度每局随机 1–6，输了脚本退出码 2，循环重跑到赢为止。录制期间别遮挡那个 Chrome 窗口。
+3. 挑片段：开局拖牌 → 推进 → 敌方基地掉血 → 「You Win!」→ VICTORY 结算页。
+   **以 `full.mp4` 的时间为准，别直接用 `events.json` 的时刻**：screencast 帧时间戳与墙钟不完全同步，转成恒定帧率后整段比墙钟长约 7%（rec7：墙钟 192 s → 视频 207 s，越往后偏得越多）。
+   `events.json` 只用来大致定位，再对 `full.mp4` 出联系表（`ffmpeg -ss <s> -i full.mp4 -vf "fps=1,scale=320:-1,tile=5x5" -frames:v 1 sheet.png`）看画面上的对局时钟定准切点。
+4. `node art/scripts/encode-trailer.mjs <recDir> portal-uploads/images "<mp4 段>" "<gif 段>"`：
+   首次运行先把 `frames.txt` 转成恒定 30 fps 的 `<recDir>/full.mp4`，再按段 `trim`/`concat` 硬切出 MP4（crf 18）和 GIF
+   （裁掉两侧涂鸦边 `crop=880:698:200:0` → 630×500、10 fps、64 色、不抖动——纸纹上抖动是逐帧噪点，白占约 25% 体积）。
+   本次（rec7）用的是 `"27.5-34.5,91.5-96,189-205.5" "192.5-206"` → MP4 28 s / 3.8 MB，GIF 13.5 s / 2.5 MB，两者都收在胜利结算页。
