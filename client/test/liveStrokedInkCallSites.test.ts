@@ -70,6 +70,8 @@ const EXPECTED: Record<string, string> = {
   'scenes/LobbyScene/core.ts::1':          'FALLBACK — drawBtn, same contract as sketchPanel above',
   'render/BoardView.ts::1':                'GAMEPLAY — blocked-lane marker, drawn with its hatch',
   'render/BoardView.ts::2':                'BAKED — board sheet + ruled grid',
+  'render/BoardView/blockerTiles.ts::1':  'BAKED — inactive-lane / blocked-run tile, once per size (ADR-109)',
+  'render/BoardView/blockerTiles.ts::2':  'BAKED — no-build cell tile, once per size (ADR-109)',
   'render/BoardView/bases.ts::1':          'GAMEPLAY — base pulse ring, a fresh seed every frame',
   'render/BoardView/bases.ts::2':          'GAMEPLAY — the outer half of that same pulse',
   'render/HandView/cellDraw.ts::1':        'GAMEPLAY — selected hand-card outline',

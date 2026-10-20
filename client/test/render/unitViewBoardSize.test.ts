@@ -1,11 +1,12 @@
 /**
  * unitViewBoardSize.test.ts — UnitView sizes every unit from the board's cell size through ONE value,
- * `boardUnitHeight(type, cellSize)` (render/unitSize.ts, ADR-105 amendment 2026-10-08).
+ * `boardUnitHeight(type, cellSize)` (render/unitSize.ts, ADR-109).
  *
- * On a small landscape board (722×406 → cell 42) units shrink by 42/54 so a Medium figure stays one
- * cell tall instead of 1.29. Every consumer anchored on the unit's height has to follow the same
- * number or the pieces drift apart (an HP bar floating above a shrunken head, a draft placeholder
- * bigger than the art that replaces it). Pinned here:
+ * Units scale with the board cell (a Medium figure is 1.25 cells on every board), so on a 42 px
+ * cell (722×406) they come out smaller than the literal tier size and on a 70 px cell larger.
+ * Every consumer anchored on the unit's height has to follow the same number or the pieces drift
+ * apart (an HP bar floating above a resized head, a draft placeholder bigger than the art that
+ * replaces it). Pinned here:
  *   1. the frame-sheet and rig runtimes get `targetHeight = boardUnitHeight`, also on pool reuse;
  *   2. the stickman HP bar sits at `-round(0.6 × boardUnitHeight)`;
  *   3. the draft placeholder is drawn at `boardUnitHeight`;
@@ -79,7 +80,7 @@ describe('UnitView — every unit-height consumer takes boardUnitHeight', () => 
     runtimeOptions.length = 0; resetOptions.length = 0; draftHeights.length = 0; sheetResolvers.clear();
   });
 
-  it('on a 42 px cell (722×406) the draft, the runtime and the HP bar all use the shrunken height', async () => {
+  it('on a 42 px cell (722×406) the draft, the runtime and the HP bar all use the board height', async () => {
     const { board, view, spriteOf } = setup(42);
     const shield = new Unit(UnitType.ShieldBearer, Side.Bottom, 4, 2);
     board.addUnit(shield);

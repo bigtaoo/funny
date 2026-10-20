@@ -17,8 +17,7 @@ import { createLocalMatch } from '../../src/app/matchEngine';
 import { inputTestLevel } from './inputTestLevel';
 import { BASE_COLS } from '@nw/engine/config';
 import { UnitType } from '@nw/engine/types';
-import { boardUnitHeight, targetScreenHeight } from '../../src/render/unitSize';
-import { BUILDING_SPRITE_SIZE } from '../../src/render/BuildingView';
+import { boardBuildingSize, boardUnitHeight, targetScreenHeight } from '../../src/render/unitSize';
 import {
   landingSpot, GHOST_ALPHA, GHOST_ALPHA_OVER_LANDING, LANDING_ALPHA,
 } from '../../src/render/GameRenderer/dragGhost';
@@ -91,8 +90,8 @@ describe('landing preview', () => {
     expect(sprite.x).toBeCloseTo(spawn.x);
     expect(sprite.y).toBeCloseTo(spawn.y);
     expect(sprite.height).toBeCloseTo(boardUnitHeight(UnitType.ShieldBearer, layout.cellSize));
-    // 800×1280 portrait: cell 84, well above the shrink threshold — the full tier height.
-    expect(sprite.height).toBeCloseTo(targetScreenHeight(UnitType.ShieldBearer));
+    // 800×1280 portrait: cell 84 — the unit scales up with the cell (ADR-109), above the tier size.
+    expect(sprite.height).toBeGreaterThan(targetScreenHeight(UnitType.ShieldBearer));
     expect(panel.drag.ghost.alpha).toBe(GHOST_ALPHA_OVER_LANDING);
 
     // Off the lanes (a base column): no preview, the ghost is opaque again.
@@ -109,7 +108,7 @@ describe('landing preview', () => {
     renderer.destroy();
   });
 
-  it('on a small landscape board the unit preview shrinks with the unit (722×406, cell 42)', () => {
+  it('on a small landscape board the unit preview follows the board unit size (722×406, cell 42)', () => {
     const { engine, layout, renderer, core } = buildRenderer(722, 406);
     expect(layout.cellSize).toBe(42);
     const card = core.localPlayer(engine.state).hand.slots[SLOT_UNIT_SHIELDBEARER].card;
@@ -135,7 +134,8 @@ describe('landing preview', () => {
     const cell = layout.gridToScreen(3, core.localBuildRow);
     expect(spot).not.toBeNull();
     expect([spot.x, spot.y]).toEqual([cell.x, cell.y]);
-    expect([spot.w, spot.h]).toEqual([BUILDING_SPRITE_SIZE, BUILDING_SPRITE_SIZE]);
+    const size = boardBuildingSize(layout.cellSize);
+    expect([spot.w, spot.h]).toEqual([size, size]);
 
     vi.spyOn(engine.state.board, 'hasBuildingAt').mockReturnValue(true);
     expect(landingSpot(core, card, null, 3, 6)).toBeNull();

@@ -17,7 +17,7 @@ import { boardUnitHeight } from '../unitSize';
 import { barSprite } from '../barSprite';
 import {
   DRAFT_SEED, drawFactionMarker, factionMarkerTexture, stickmanHpBarY,
-  RADIUS, MARKER_Y, HP_BAR_WIDTH, HP_BAR_HEIGHT,
+  RADIUS, MARKER_Y, hpBarSize,
 } from './assets';
 
 export interface BuildHost {
@@ -150,12 +150,13 @@ function buildStickmanContainer(
   // ── HP bar (positioned above the character's head) ────────────────────
   // Tier-aware: clears the crown at the unit's rendered height (see stickmanHpBarY).
   const HP_BAR_Y_STICKMAN = stickmanHpBarY(targetHeight);
+  const bar = hpBarSize(host.cellSize);
 
-  const hpBg = barSprite(-HP_BAR_WIDTH / 2, HP_BAR_Y_STICKMAN, HP_BAR_WIDTH, HP_BAR_HEIGHT, 0xcccccc, 0.7);
+  const hpBg = barSprite(-bar.w / 2, HP_BAR_Y_STICKMAN, bar.w, bar.h, 0xcccccc, 0.7);
   hpBg.name    = 'hpBg';
   hpBg.visible = false;
 
-  const hpFill = barSprite(-HP_BAR_WIDTH / 2, HP_BAR_Y_STICKMAN, HP_BAR_WIDTH, HP_BAR_HEIGHT, fx.hpHigh);
+  const hpFill = barSprite(-bar.w / 2, HP_BAR_Y_STICKMAN, bar.w, bar.h, fx.hpHigh);
   hpFill.name    = 'hpFill';
   hpFill.visible = false;
 
@@ -172,10 +173,22 @@ function buildCircleContainer(host: BuildHost, unit: UnitViewUnit): PIXI.Contain
 
   // Procedural skeleton draft (§5.5) in faction ink — blue = us / red = enemy.
   // Keyed off render side so the joiner's own units stay "us"-colored.
+  const height = boardUnitHeight(unit.unitType, host.cellSize);
   paintDraftBody(
     c.getChildByName('bodySprite') as PIXI.Sprite, c.getChildByName('body') as PIXI.Graphics,
-    side, boardUnitHeight(unit.unitType, host.cellSize), DRAFT_SEED[unit.unitType],
+    side, height, DRAFT_SEED[unit.unitType],
   );
+
+  // HP bar over the draft's crown at the board's bar size — the pooled bar is built at the literal
+  // 20x3 / HP_BAR_Y, which would sit inside a board-sized draft's chest.
+  const bar = hpBarSize(host.cellSize);
+  for (const name of ['hpBg', 'hpFill']) {
+    const s = c.getChildByName(name) as PIXI.Sprite;
+    s.x = -bar.w / 2;
+    s.y = stickmanHpBarY(height);
+    s.width  = bar.w;
+    s.height = bar.h;
+  }
 
   // Faction ground marker (also grounds the figure on the board).
   paintMarker(

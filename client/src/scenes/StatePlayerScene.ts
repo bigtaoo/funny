@@ -25,6 +25,7 @@ import type {
   EncodedStateReplay,
 } from '../game/replay/StateReplay';
 import { UI_FONT_FAMILY } from '../render/theme';
+import { unitSizeScale } from '../render/unitSize';
 
 /**
  * Dumb state player (REPLAY_SHARE_DESIGN §4.2).
@@ -267,12 +268,12 @@ export class StatePlayerScene implements Scene {
         // Unit disappeared → death animation + dust.
         this.unitView.playDeathEffect(u.id);
         const p = this.boardView.gridToScreen(u.col, u.row);
-        this.vfx.play('death_unit', p.x, p.y, 0x222222);
+        this.vfx.play('death_unit', p.x, p.y, undefined, { scale: unitSizeScale(this.boardView.cellSize) });
       } else if (nb.hp < u.hp) {
         this.unitView.showHpBar(u.id);
         this.unitView.playHitEffect(u.id);
         const hit = this.unitView.getHitPoint(u.id);
-        if (hit) this.vfx.play('hit', hit.x, hit.y, 0xffffff);
+        if (hit) this.vfx.play('hit', hit.x, hit.y, undefined, { scale: unitSizeScale(this.boardView.cellSize) });
       }
     }
 

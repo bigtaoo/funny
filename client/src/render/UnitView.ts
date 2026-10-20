@@ -15,7 +15,7 @@ import { targetScreenHeight } from './unitSize';
 import { setBarRatio } from './barSprite';
 import {
   STICKMAN_ASSETS, FRAME_ASSETS, resolveSkinOverrides, resolveSkinFrameOverrides, createUnitContainer, resetUnitContainer,
-  HP_BAR_WIDTH, HP_TOTAL_FRAMES, HP_FADE_FRAMES, type FrameAsset,
+  hpBarSize, HP_TOTAL_FRAMES, HP_FADE_FRAMES, type FrameAsset,
 } from './UnitView/assets';
 import {
   setSpellTargetPreview, playHitEffect, playDeathEffect, getHitPoint, NO_SPELL_TARGETS, type EffectsHost,
@@ -39,6 +39,8 @@ export class UnitView {
   readonly container: PIXI.Container;
 
   private readonly boardView: BoardView;
+  /** Full HP bar width on this board (hpBarSize) — constant for the view, read every frame. */
+  private readonly hpBarW: number;
 
   /**
    * The game side the local player controls. The layout already flips unit
@@ -159,6 +161,10 @@ export class UnitView {
     this.cardInstances = cardInstances;
     this.equipmentInv = equipmentInv;
     this.container = new PIXI.Container();
+    // Units stand ~1.25 cells tall (ADR-109), so a crown reaches into the lane above: draw in
+    // screen-y order (zIndex = y, see updateSprite) so the nearer figure stays in front.
+    this.container.sortableChildren = true;
+    this.hpBarW = hpBarSize(boardView.cellSize).w;
 
     // Stickman pool (bucketed by type) registered with the pool monitor: each idle entry is a wrapper + ~11 sprites + outline.
     this.unregisterStickmanStat = registerPool({
@@ -364,6 +370,7 @@ export class UnitView {
     const { x, y } = this.boardView.gridToScreen(unit.colExact, unit.rowExact);
     sprite.x = x;
     sprite.y = y;
+    sprite.zIndex = y;
 
     // HP bar fill — always up-to-date so it's correct when made visible. Two number writes, no
     // geometry: the bar's Y offset is baked into the sprite at build time (stickman containers use
@@ -371,7 +378,7 @@ export class UnitView {
     const hpFill = sprite.getChildByName('hpFill') as PIXI.Sprite | null;
     if (!hpFill) return;
     const ratio = Math.max(0, unit.hp_fp / unit.maxHp_fp);
-    setBarRatio(hpFill, ratio, HP_BAR_WIDTH, ratio > 0.4 ? fx.hpHigh : fx.hpLow);
+    setBarRatio(hpFill, ratio, this.hpBarW, ratio > 0.4 ? fx.hpHigh : fx.hpLow);
   }
 
   // ─── HP bar visibility ────────────────────────────────────────────────────

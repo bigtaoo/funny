@@ -502,7 +502,7 @@ docker compose -f docker-compose.cloud.yml --env-file .env config | grep MONGO_U
   - **单位相对格子变大**：单位身高（`render/unitSize.ts`）是字面设计 px，不乘 k；722×406 上中号单位从 1.04 格高变成 1.29 格高（1100×574 是 0.90）。实拍 1100×574 的战斗画面不挤；更矮的横屏上单位开始压到邻车道，要不要让单位身高也乘 k 留给单位渲染那条线决定（本轮没动 `UnitView`）。→ 已于 2026-10-08 处理，见本 ADR 末条补充。
   - **随之修掉的横屏布局**（实拍 + 巡检，`test/ui/landscapeSmallScale.ui.ts` 守其中五条）：战斗左下十颗心超出屏幕左缘 → 允许占用棋盘左侧整条纸边、放不下才等比缩；顶栏「投降 / 退出关卡」按钮 44 高塞不进 36 高的顶条 → 按钮高不超过顶条；它的标签缩到下限（8 CSS px）时先加宽按钮再缩字；拖拽幽灵卡上的长卡名（Meteor Strike / Shield Bearer）伸出 64 宽的卡 → 先缩字号、到下限再折行；战役地图顶栏的 Chapters / Gear 胶囊挂到顶栏下沿外 → 先收内边距再上移；大厅「战役 / 世界」卡的标题与副标题框相叠 → 副标题收进卡内、标题让开；邮件详情的附件行按 `h` 比例排距叠在一起 → 取比例与行高的较大者；家族页公告条比公告字矮、压到「成员 / 家族频道」栏头 → 条高不低于一行；登录页底部条款说明越过红色装订线 → 换行宽度避开装订线；战斗右下刷新/升级标签出框 → 按按钮宽高适配；大厅顶栏副标题被标题划线压住 → 副标题落到划线下；设置页头像角标盖住首字 → 角标外移。逐站账见 `UI_DESIGN_LOG_2026-10.md` §76。
   - **影响**：`client/src/layout/designSize.ts`（`LANDSCAPE_TARGET_SCALE`、`LANDSCAPE_MIN_H`、`landscapeDesignHeight`）；`test/browser/lib/auditBox.ts` 直接调同一个函数，自动同步；巡检视口表加了 `landscape-1100x574`、`landscape-722x406` 两行。
-- **补充（2026-10-08，单位身高按格子封顶）**：所有身高档统一乘 `min(1, 格子 / 54)`（`render/unitSize.ts#unitSizeScale` / `boardUnitHeight`，阈值常量 `UNIT_SIZE_FULL_CELL = 54`，即中号身高本身——格子小于 54 时中号恰好一格高）。
+- **补充（2026-10-08，单位身高按格子封顶）**（**已被 ADR-109 取代**：单位改为一律 1.25 格高，不再封顶在 1 格）：所有身高档统一乘 `min(1, 格子 / 54)`（`render/unitSize.ts#unitSizeScale` / `boardUnitHeight`，阈值常量 `UNIT_SIZE_FULL_CELL = 54`，即中号身高本身——格子小于 54 时中号恰好一格高）。
   - **为什么是 54**：1100×574 的格子是 60（`floor(70 × 926/1080)`），≥ 54，所以审核画布和所有更大的画布逐字节不变；横屏 CSS 高 ≥ 517 px 时格子 ≥ 54，都不缩。竖屏格子 `floor(84k)` 最小 56（720 设计宽），一律不缩——竖屏 / 微信竖屏不受影响；微信横握走同一个 `createLayout`，和网页一样缩。
   - **一处取值**：战斗棋盘上所有按单位身高定尺寸的地方都从 `boardUnitHeight(type, cellSize)` 取：骨骼 / 帧图运行时的 `targetHeight`（含对象池复用的 `reset`）、占位草图、HP 条 Y（`stickmanHpBarY(高度)`）、拖拽落点预览。命中点（`getHitPoint`）、阴影、阵营色块、装备贴花挂在运行时容器缩放上，自动跟随。`UnitView` 经 `BoardView.cellSize` 拿格子大小，一个视图内不变（布局改了整场重建）。`StickmanRuntime.loadAsset` 仍传未缩放的档高：它只用来校准按 URL 全局缓存的受击轮廓，缩小的单位轮廓随之按比例变细，可接受。世界地图行军小人、单位实验室不在棋盘上，不动。
   - **前后对比**（设计 px，括号内为格高倍数）：
@@ -554,3 +554,41 @@ docker compose -f docker-compose.cloud.yml --env-file .env config | grep MONGO_U
   - analyticsvc：`promo_redeem` 事件配置。
 - **没动的**：生产库里已有的 `promoCodes` / `promoRedemptions` 文档还在（代码不再读写）；要不要 drop 由用户决定。历史账本行里 reason 为 `promo` 的记录保持原样。
 - **影响**：旧客户端如果还画着兑换行，点下去会拿到 404，按通用失败 toast 处理。iOS build ≤ 12 早就不画了，Web 发版即生效。微信本来就没有金币页（`iapKind() === null`），兑换行在那里从来不可见，所以这次移除并没有让微信少一条充值路径。
+
+## ADR-109 战斗第一分钟可读性：单位按格子定高（中号 1.25 格）、阻断格改铅笔排线、命中/击杀改墨溅 — Accepted — 2026-10-20
+
+- **问题**：1568×744 桌面横屏上，棋盘约 870 CSS px 宽，但单位只有约 32–56 CSS px 高（中号 37 px ≈ 0.77 格）；第一分钟分不清步兵和弓手，敌我一团灰。被禁用的车道 / `laneLength` 截掉的格子是一块平涂灰矩形，像没加载出来的占位图。命中特效是白色圆环 + 辐条，画在米色纸上几乎看不见；击杀只有一圈细放射线。
+- **决策**：
+  1. **单位身高按格子定**（`client/src/render/unitSize.ts`）：`unitSizeScale(格子) = 格子 × UNIT_M_CELLS / 54`，`UNIT_M_CELLS = 1.25`。中号在所有画布上都是 1.25 格高，其余档保持 46/54/64/81 的比例：S 1.06 · M 1.25 · L 1.48 · XL 1.88 格。没有棋盘（无头测试桩）时系数为 1，即字面档高。**取代 ADR-105 的 2026-10-08 补充**（`min(1, 格子/54)` 封顶）——那条把单位压在 ≤ 1 格，正是这次要解决的「太小」。
+     - 头顶会伸进上一条车道约 0.35 格。`UnitView` 打开 `sortableChildren`，单位 `zIndex = y`，下方（离镜头近）的单位总画在前面。
+     - **HP 条**跟着同一个系数：`hpBarSize(格子)` = 20×3 × 系数（高不小于 3），1568×744 上 22×3.4 CSS px（原来 13.8×2.1）。
+     - **建筑**按 `boardBuildingSize(格子) = round(格子 × 1.1)` 定宽（`BUILDING_CELLS`），容器整体缩放，内部几何仍按 56 的本地尺寸排；始终比中号单位矮，两条相邻车道的塔不会糊成一片。拖拽落点预览取同一个值。
+  2. **阻断格改铅笔画法**（新文件 `render/BoardView/blockerTiles.ts`）：
+     - 禁用车道 / `laneLength` 截断段：极淡的铅笔底色 + 两道沿条带的宽橡皮擦痕（alpha 0.05）+ 45° 铅笔排线（间距 `max(9, 0.2 格)`、alpha 0.3）+ 抖动的手画边框。中性铅笔灰，红色仍留给限时的「断路」路障。`laneLength` 的散格先按列合并成连续段再画，读起来是一整段被划掉，而不是一格一格的方块。
+     - 禁止建造格：`fx.noBuild` 淡底 + 反向排线 + 手画方框 + 两笔带收尖的铅笔 ✕。
+     - 每块瓦片**烘焙一次**（`bake(…, { pageScale: true })`）后以 Sprite 铺上；键是「尺寸 + 3 个变体之一」，不含位置和关卡，所以烘焙缓存（不淘汰）不会随打过的关卡数增长。相邻车道 / 格子轮换变体，排线不会一眼看出重复。
+  3. **命中 / 击杀改墨溅**（`effects/hit.json`、`effects/death_unit.json`，矢量 `emitter` 粒子）：
+     - 命中（0.3 s）：5 根短辐条 + 6 颗受重力下坠的墨点 + 3 颗原地晕开的墨斑。去掉写死的白色染色，用特效自带的深墨色 `0x222222`。
+     - 击杀（0.8 s）：8 根放射线 + 10 颗飞溅墨点 + 5 颗墨斑 + 中心一团墨渍（停留到约 0.65 s 才淡出）。
+     - `VFXSystem.play` 新增 `opts.scale`；战斗（`GameRenderer/events.ts`）和回放播放器（`StatePlayerScene.ts`）都传 `unitSizeScale(格子)`，墨溅随单位一起变大。
+     - 开销：每次命中约 14 个矢量图元、每次击杀约 24 个，都画在对象池里的 Graphics 上，寿命 ≤ 0.8 s，没有新纹理（`claudedocs/client-render-budget.md` 的同屏特效上限不变）。
+- **前后对比**（设计 px 理论高 → CSS px；括号内为格高倍数）：
+
+  | 视口 | 格子 | 设计→CSS | 中号 M 前 → 后 | S / L / XL 后 | 建筑 前 → 后 |
+  |---|---|---|---|---|---|
+  | 1568×744 桌面横屏 | 70 | 0.689 | 37.2（0.77）→ 60.3（1.25） | 51.3 / 71.4 / 90.4 | 38.6 → 53.0 |
+  | 1920×1080 | 70 | 1.0 | 54.0（0.77）→ 87.5（1.25） | 74.5 / 103.7 / 131.2 | 56 → 77 |
+  | 1100×574（CG 审核画布） | 60 | 0.620 | 33.5（0.90）→ 46.5（1.25） | 39.6 / 55.1 / 69.8 | 34.7 → 40.9 |
+  | 722×406（CG 预览格） | 42 | 0.621 | 26.1（1.00）→ 32.6（1.25） | 27.8 / 38.6 / 48.9 | 34.8 → 28.6 |
+  | 390×844 手机竖屏 | 60 | 0.5 | 27.0（0.90）→ 37.5（1.25） | 31.9 / 44.4 / 56.2 | 28.0 → 33.0 |
+  | 360×640 手机竖屏 | 56 | 0.5 | 27.0（0.96）→ 35.0（1.25） | 29.8 / 41.5 / 52.5 | 28.0 → 31.0 |
+  | 800×1280 平板竖屏 | 84 | 0.741 | 40.0（0.64）→ 77.8（1.25） | 66.3 / 92.2 / 116.7 | 41.5 → 68.1 |
+
+  - 实拍（用户本机 Chrome，ch1_lv1 + ch0_tutorial）：1568×744 上骑士剪影实测约 61 CSS px、塔的贴图包围盒 55.6 CSS px（53 + 描边）；390×844 上步兵待机姿势的包围盒 31 CSS px（`.tao` 的 naturalHeight 含举起的武器，待机剪影约为档高的 0.83），HP 条 14×2 CSS px。两种布局下单位都能一眼分出兵种，邻车道的头顶重叠由 y 排序处理，看不出穿插。
+  - 722×406 的建筑反而小了一点（34.8 → 28.6）：原来 56 设计 px 的塔在 42 的格子上是 1.33 格，现在统一 1.1 格。
+- **代价 / 已知问题**：
+  - 帧图纹理按档高烘焙，1080p 横屏 dpr 2 下单位放大到 1.62× 后略有插值发虚；分辨率要不要按棋盘系数重烘，留给美术管线定。
+  - 受击白描边（`outline.ts`）仍按未缩放的 `targetScreenHeight` 校准（按 URL 全局缓存），放大后的单位描边相对变细，肉眼可接受。
+  - 1.25 格高的单位会压到上一条车道约 0.35 格；车道之间没有留白的关卡（窄格）最挤。
+- **没做**：敌方单位改红墨（`unit-art-inventory.md` 里的那条）不在本 ADR 内，用户还没定。真机（微信 / iOS）没跑。
+- **影响**：`client/src/render/{unitSize,UnitView,BuildingView,BoardView,VFXSystem}.ts`、`render/BoardView/blockerTiles.ts`（新）、`render/UnitView/{assets,build}.ts`、`render/GameRenderer/{dragGhost,events}.ts`、`scenes/StatePlayerScene.ts`、`effects/{hit,death_unit}.json`；测试 `test/render/unitSize.test.ts`（7 种画布中号都是 1.25 格、档间比例、线性、建筑 = 1.1 格且矮于中号）、`test/render/unitViewBoardSize.test.ts`、`test/ui/dragLandingPreview.ui.ts`、`test/pageBakeCallSites.test.ts`（登记阻断瓦片的烘焙点）、`test/liveStrokedInkCallSites.test.ts`（登记两处 `SketchPen.rect`，都已烘焙）。

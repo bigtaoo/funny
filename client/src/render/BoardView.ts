@@ -14,6 +14,7 @@ import {
 } from './BoardView/bases';
 import { showUnitLaneHighlights, showBuildingHighlights, showMeteorTargetHighlight, showColumnTargetHighlight, laneRect } from './BoardView/highlights';
 import { playMeteorEffect, playRockslideEffect } from './BoardView/effects';
+import { TILE_PAD, TILE_VARIANTS, clearLayer, drawBlockedStripe, drawNoBuildTile } from './BoardView/blockerTiles';
 
 // 断路 (BridgeCollapse) persistent lane overlay. The 0.6s cast VFX alone was easy to
 // miss while the lane stays blocked for 8s; this overlay marks the lane for its full
@@ -24,15 +25,17 @@ const BLOCK_BLINK_SPEED = 9;   // rad/s — fast "about to clear" pulse
 // 2026-08-13: base lifecycle (breathe/crack/critical-ring/upgrade) -> BoardView/bases.ts;
 // placement highlights -> BoardView/highlights.ts; one-shot meteor/rockslide VFX ->
 // BoardView/effects.ts — all form① (claudedocs/client-modules.md "单文件 500 行收敛"). This file
-// kept the board/decoration baking, no-build/inactive-lane/blocked-lane overlays, and the
-// per-frame update() + owner-routing delegates to bases.ts.
+// kept the board/decoration baking, no-build/inactive-lane/blocked-lane overlays (tile art in
+// BoardView/blockerTiles.ts), and the per-frame update() + owner-routing delegates to bases.ts.
 
 export class BoardView {
   readonly container: PIXI.Container;
 
   private readonly layout: ILayout;
-  private readonly inactiveLaneLayer!: PIXI.Graphics;
-  private readonly noBuildLayer: PIXI.Graphics;
+  /** Inactive lanes + laneLength-blocked runs: baked SketchPen hatch tiles (sprites). */
+  private readonly inactiveLaneLayer: PIXI.Container;
+  /** No-build cells: baked pencil cross tiles (sprites). */
+  private readonly noBuildLayer: PIXI.Container;
   private readonly highlightLayer: PIXI.Graphics;
 
   private playerBase: BaseRef | null = null;
@@ -61,8 +64,8 @@ export class BoardView {
     this.layout    = layout;
     this.container = new PIXI.Container();
 
-    this.inactiveLaneLayer = new PIXI.Graphics();
-    this.noBuildLayer   = new PIXI.Graphics();
+    this.inactiveLaneLayer = new PIXI.Container();
+    this.noBuildLayer   = new PIXI.Container();
     this.highlightLayer = new PIXI.Graphics();
     this.blockedLaneLayer = new PIXI.Container();
 
@@ -84,60 +87,100 @@ export class BoardView {
 
   // ── No-build cells (campaign coverage puzzle) ─────────────────────────────
 
-  /** Draw a static blocked marker (gray fill + ✕) on each no-build cell. */
+  /** Mark each no-build cell with a scribbled pencil square + ✕ (ADR-109). */
   markNoBuildCells(cells: { col: number; row: number }[]): void {
-    const g  = this.noBuildLayer;
+    clearLayer(this.noBuildLayer);
     const cs = this.layout.cellSize;
-    g.clear();
     for (const { col, row } of cells) {
       const pos = this.layout.gridToScreen(col, row);
-      const x = pos.x - cs / 2;
-      const y = pos.y - cs / 2;
-      g.beginFill(fx.noBuild, 0.30);
-      g.drawRect(x, y, cs, cs);
-      g.endFill();
-      g.lineStyle(2, palette.pencil, 0.7);
-      g.moveTo(x + cs * 0.22, y + cs * 0.22); g.lineTo(x + cs * 0.78, y + cs * 0.78);
-      g.moveTo(x + cs * 0.78, y + cs * 0.22); g.lineTo(x + cs * 0.22, y + cs * 0.78);
-      g.lineStyle(0);
+      const variant = (col * 7 + row * 3) % TILE_VARIANTS;
+      this.placeTile(this.noBuildLayer, `noBuild:${cs}:v${variant}`, pos.x - cs / 2, pos.y - cs / 2, cs, cs,
+        (g, w, h) => drawNoBuildTile(g, w, h, variant));
     }
   }
 
   // ── Active-lane gray-out (campaign lane restriction) ─────────────────────
 
   /**
-   * Draw a semi-transparent pencil overlay on every attack lane that is NOT in
-   * `activeLanes`. If `activeLanes` is undefined/empty (no restriction), clears any
-   * prior overlay. Called once from GameRenderer.buildSceneGraph().
+   * Shade every attack lane that is NOT in `activeLanes` as rubbed-out pencil: a graphite smudge,
+   * diagonal hatch and a scribbled frame (ADR-109). If `activeLanes` is undefined/empty (no
+   * restriction), clears any prior overlay. Called once from GameRenderer.buildSceneGraph().
    */
   markInactiveLanes(activeLanes: number[] | undefined): void {
-    const g = this.inactiveLaneLayer;
-    g.clear();
+    clearLayer(this.inactiveLaneLayer);
     if (!activeLanes || activeLanes.length === 0) return;
 
     const activeSet = new Set(activeLanes);
     for (const col of ATTACK_LANES) {
       if (activeSet.has(col)) continue;
-      const r = laneRect(this.layout, col);
-      g.beginFill(palette.pencil, 0.13);
-      g.drawRect(r.x, r.y, r.w, r.h);
-      g.endFill();
+      this.placeBlockedStripe(laneRect(this.layout, col), col);
     }
   }
 
   /**
-   * Overlay individual blocked cells (e.g. from laneLength) on the inactive-lane
-   * layer. Must be called AFTER markInactiveLanes() — does NOT call g.clear().
+   * Overlay individual blocked cells (e.g. from laneLength) on the inactive-lane layer, in the
+   * same hatch style. Cells are merged into contiguous runs per column first so the hatch reads
+   * as one shaded stretch instead of a grid of boxes. Must be called AFTER markInactiveLanes() —
+   * does NOT clear the layer.
    */
   markBlockedCells(cells: { col: number; row: number }[]): void {
     if (cells.length === 0) return;
-    const g  = this.inactiveLaneLayer;
     const cs = this.layout.cellSize;
+    const byCol = new Map<number, number[]>();
     for (const { col, row } of cells) {
-      const pos = this.layout.gridToScreen(col, row);
-      g.beginFill(palette.pencil, 0.13);
-      g.drawRect(pos.x - cs / 2, pos.y - cs / 2, cs, cs);
-      g.endFill();
+      const rows = byCol.get(col) ?? [];
+      rows.push(row);
+      byCol.set(col, rows);
+    }
+    for (const [col, rows] of byCol) {
+      rows.sort((a, b) => a - b);
+      let runStart = 0;
+      for (let i = 1; i <= rows.length; i++) {
+        if (i < rows.length && rows[i] === rows[i - 1]! + 1) continue;
+        const a = this.layout.gridToScreen(col, rows[runStart]!);
+        const b = this.layout.gridToScreen(col, rows[i - 1]!);
+        const x = Math.min(a.x, b.x) - cs / 2;
+        const y = Math.min(a.y, b.y) - cs / 2;
+        this.placeBlockedStripe({ x, y, w: Math.abs(a.x - b.x) + cs, h: Math.abs(a.y - b.y) + cs }, col + runStart);
+        runStart = i;
+      }
+    }
+  }
+
+  private placeBlockedStripe(r: { x: number; y: number; w: number; h: number }, salt: number): void {
+    const variant = salt % TILE_VARIANTS;
+    const cell = this.layout.cellSize;
+    const w = Math.round(r.w), h = Math.round(r.h);
+    this.placeTile(this.inactiveLaneLayer, `laneBlock:${w}x${h}:${cell}:v${variant}`, r.x, r.y, w, h,
+      (g, tw, th) => drawBlockedStripe(g, tw, th, cell, variant));
+  }
+
+  /**
+   * Draw a tile once into a cached texture and lay it as a sprite (falls back to the live Graphics
+   * when no renderer is wired, i.e. tests). Tiles are keyed by size + variant, not by position, so
+   * the bake cache stays bounded however many levels are played. `TILE_PAD` gives pen jitter and
+   * stroke caps room to spill past the rect without being cropped.
+   */
+  private placeTile(
+    layer: PIXI.Container, key: string, x: number, y: number, w: number, h: number,
+    draw: (g: PIXI.Graphics, w: number, h: number) => void,
+  ): void {
+    const g = new PIXI.Graphics();
+    g.position.set(TILE_PAD, TILE_PAD);
+    draw(g, w, h);
+    const holder = new PIXI.Container();
+    holder.addChild(g);
+    const tex = bake(key, holder, w + TILE_PAD * 2, h + TILE_PAD * 2, { pageScale: true });
+    if (tex) {
+      const sprite = new PIXI.Sprite(tex);
+      sprite.position.set(x - TILE_PAD, y - TILE_PAD);
+      layer.addChild(sprite);
+      holder.destroy({ children: true });
+    } else {
+      holder.removeChild(g);
+      holder.destroy();
+      g.position.set(x, y);
+      layer.addChild(g);
     }
   }
 
