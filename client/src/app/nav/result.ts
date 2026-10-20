@@ -304,7 +304,12 @@ export function createResultNav(ctx: AppCtx): ResultNav {
     analytics.track('screen_view', { scene: 'ResultScene' });
     // No ad between the tutorial-adjacent early levels (ONBOARDING_DESIGN §15.5): the first minutes
     // decide whether a portal player stays, and an interstitial there costs more than it earns.
-    if (!extras?.skipAd) await platform.showMidgameAd();
+    const wantsAd = !extras?.skipAd;
+    if (wantsAd && !platform.interstitialOnTap) await platform.showMidgameAd();
+    // Tap-only portals (IPlatform.interstitialOnTap): the ad runs on the play-again press instead.
+    // Not on an auto-continue result — that button can fire by itself, which is not a player press.
+    const tapAd = wantsAd && !!platform.interstitialOnTap && !autoContinueSec;
+    let leaving = false;
     // Cheap/stateless (just wraps platform.storage) — the opponent/local profile popups fetch
     // rank/ELO/family/sect straight from socialsvc by publicId, same as the social surfaces.
     const worldApi = api ? new WorldApiClient(platform.storage) : null;
@@ -323,7 +328,14 @@ export function createResultNav(ctx: AppCtx): ResultNav {
       ...(retentionPreview ? { retentionPreview } : {}),
       cb: {
         // Falling through to the lobby (no dedicated "play again") is leaving the match — fades.
-        onPlayAgain() { (onPlayAgain ?? (() => nav.goLobby({ fade: true })))(); },
+        onPlayAgain() {
+          const go = onPlayAgain ?? (() => nav.goLobby({ fade: true }));
+          if (!tapAd) { go(); return; }
+          // A second tap while the ad is up must not start the next match twice.
+          if (leaving) return;
+          leaving = true;
+          void platform.showMidgameAd().then(go, go);
+        },
         // Top-left back chip always exits to the lobby, even when onPlayAgain re-enters a
         // match instead. Reuses onReturnToLobby's session-teardown when the caller supplied
         // one (e.g. ranked's session.close()); otherwise a plain lobby nav is correct. Either

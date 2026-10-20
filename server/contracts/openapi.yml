@@ -1062,6 +1062,7 @@ components:
             - crazygames
             - itch
             - newgrounds
+            - y8
         os:
           type: string
         game_version:
@@ -5777,6 +5778,7 @@ paths:
               - crazygames
               - itch
               - newgrounds
+              - y8
         - name: publicId
           in: query
           required: false
@@ -5842,6 +5844,7 @@ paths:
                     - crazygames
                     - itch
                     - newgrounds
+                    - y8
                 logs:
                   type: array
                   description: A batch of log entries (from the ring buffer at or above the match threshold); server takes at most the first 1000
@@ -5916,6 +5919,7 @@ paths:
                     - crazygames
                     - itch
                     - newgrounds
+                    - y8
                 buildVersion:
                   type: string
                   description: Client build version (__NW_BUILD_VERSION__, short commit hash; '0.0.0' if unbaked). Lets a recurring anomaly be attributed to a specific deploy, e.g. to rule out a long-open tab still running pre-fix code.
@@ -6009,6 +6013,7 @@ paths:
               - crazygames
               - itch
               - newgrounds
+              - y8
           description: |
             Build target, used only to keep a per-platform launch counter (ANALYTICS_DESIGN §3.6b). This request is the one thing every launch does before the age/consent gates, so it is the only possible denominator for players who answer neither and leave. Nothing identifying is sent or stored — no device id, no IP — and an unrecognised value is counted as `unknown`.
         - name: d

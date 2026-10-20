@@ -35,7 +35,7 @@ import { t } from '../../i18n/index';
 import { tapHandler } from '../hits';
 import { MIN_AGE_YEARS } from '../../app/appConstants';
 import { legalUrl, type ConsentMode } from './ConsentDialog';
-import { openExternalUrl } from '../../platform/externalLink';
+import { canOpenExternalLinks, openExternalUrl } from '../../platform/externalLink';
 import { UI_FONT_FAMILY } from '../../render/theme';
 
 export interface EntryGateMode {
@@ -243,6 +243,8 @@ export class EntryGateDialog implements Scene {
   }
 
   private addLink(label: string, cx: number, y: number, cardH: number, url: string): void {
+    // Y8 forbids outbound links (canOpenExternalLinks); the gate is not shown there today anyway.
+    if (!canOpenExternalLinks()) return;
     const link = txt('· ' + label, snapFont(Math.round(cardH * 0.042)), C.accent, true);
     link.anchor.set(0.5, 0); link.x = cx; link.y = y;
     link.eventMode = 'static';

@@ -35,13 +35,13 @@ export const DOM_PATTERNS: readonly DomPattern[] = [
 ];
 
 /**
- * 不在微信可达图里的路径：web/crazygames 的平台实现与入口（它们**应该**用 DOM），
+ * 不在微信可达图里的路径：web/crazygames/y8 的平台实现与入口（它们**应该**用 DOM），
  * 微信平台层自己（那儿是适配层，用 `wx.*` 和受控的全局补丁），以及纯类型声明。
  */
 export const OFF_PATH = [
-  /^src\/platform\/(web|crazygames)\//,
+  /^src\/platform\/(web|crazygames|y8)\//,
   /^src\/platform\/wechat\//,
-  /^src\/entries\/(web|crazygames|mobile)/,
+  /^src\/entries\/(web|crazygames|y8|mobile)/,
   /^src\/render\/sketchDemo\.ts$/, // web-only 的手绘 demo，不被任何入口 import
   /\.d\.ts$/,
 ];

@@ -36,7 +36,7 @@ import { t } from '../../i18n/index';
 import { tapHandler } from '../hits';
 import { isNativeShell } from '../../platform/nativeShell';
 import { isPortalBuild } from '../../platform/clientPlatform';
-import { openExternalUrl } from '../../platform/externalLink';
+import { canOpenExternalLinks, openExternalUrl } from '../../platform/externalLink';
 import { UI_FONT_FAMILY } from '../../render/theme';
 
 /** Hosted marketing/legal site (Cloudflare Worker `nivara-client`, deploy-cloudflare.md §domains). */
@@ -283,6 +283,8 @@ export class ConsentDialog implements Scene {
 
   /** Add a centred, tappable "· <label>" link that opens `url` in a new browser tab. */
   private addLink(label: string, cx: number, y: number, cardH: number, url: string): void {
+    // Y8 forbids outbound links (canOpenExternalLinks); the gate is not shown there today anyway.
+    if (!canOpenExternalLinks()) return;
     const link = txt('· ' + label, snapFont(Math.round(cardH * 0.042)), C.accent, true);
     link.anchor.set(0.5, 0); link.x = cx; link.y = y;
     link.eventMode = 'static';

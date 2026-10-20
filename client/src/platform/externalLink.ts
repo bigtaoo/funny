@@ -16,9 +16,22 @@
 // stays exactly where it was. Adding the page's host to `allowNavigation` would break this: the
 // WKWebView would then navigate the game itself away, with no way back.
 import { isNativeShell } from './nativeShell';
+import { clientPlatformName } from './clientPlatform';
+
+/**
+ * Whether this build may send the player to a page outside the game at all. WeChat has no browser
+ * to open; Y8 forbids any outbound link in an uploaded game (design/game/WEB_PORTALS.md §8). Every
+ * surface that draws a link (privacy / terms) checks this and leaves the link out, and
+ * {@link openExternalUrl} refuses as the backstop.
+ */
+export function canOpenExternalLinks(): boolean {
+  const p = clientPlatformName();
+  return p !== 'wechat' && p !== 'y8';
+}
 
 export function openExternalUrl(url: string): void {
   if (typeof window === 'undefined') return;
+  if (!canOpenExternalLinks()) return;
   if (isNativeShell()) {
     window.location.href = url; // dom-ok: guarded above; WeChat never draws these links
     return;
