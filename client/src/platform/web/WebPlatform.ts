@@ -182,6 +182,11 @@ export class WebPlatform implements IPlatform {
     return new URLSearchParams(window.location.search).get('r');
   }
 
+  getLaunchSource(): string | null {
+    const q = new URLSearchParams(window.location.search);
+    return q.get('src') || q.get('utm_source');
+  }
+
   // ── In-app coin recharge (COMMERCIAL_DESIGN §IAP client) ────────────────────
 
   /** Web checkout channel; a throwing stub in the `mobile` build (see the import above). */

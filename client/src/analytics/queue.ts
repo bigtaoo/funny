@@ -30,6 +30,8 @@ export interface BatchMeta {
    *  granted, so every batch reaching flush()/flushSync() is post-consent — this just
    *  makes that fact visible to the server, which discards identified batches without it. */
   consent: boolean;
+  /** First-touch recruiting-link tag (`?src=`, ANALYTICS_DESIGN §3.6j); absent for organic traffic. */
+  src?: string;
 }
 
 const FLUSH_INTERVAL_MS = 30_000;

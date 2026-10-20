@@ -64,6 +64,9 @@ export interface SessionDoc {
   geo_country?: string;
   geo_region?: string;
   geo_city?: string;
+  /** First-touch recruiting-link tag the device arrived through (ANALYTICS_DESIGN §3.6j); absent for organic
+   *  traffic and for clients that predate it. Per-src session length: scripts/srcAttributionReport.mjs. */
+  src?: string;
 }
 
 /**

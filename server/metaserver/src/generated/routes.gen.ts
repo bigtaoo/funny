@@ -1385,7 +1385,8 @@ const BODY_SCHEMAS: Record<string, unknown> = {
           "wechat",
           "crazygames",
           "itch",
-          "newgrounds"
+          "newgrounds",
+          "site"
         ]
       },
       "logs": {
@@ -1440,7 +1441,8 @@ const BODY_SCHEMAS: Record<string, unknown> = {
           "wechat",
           "crazygames",
           "itch",
-          "newgrounds"
+          "newgrounds",
+          "site"
         ]
       },
       "buildVersion": {
@@ -1531,7 +1533,8 @@ const BODY_SCHEMAS: Record<string, unknown> = {
           "wechat",
           "crazygames",
           "itch",
-          "newgrounds"
+          "newgrounds",
+          "site"
         ]
       },
       "os": {
@@ -1557,6 +1560,11 @@ const BODY_SCHEMAS: Record<string, unknown> = {
       },
       "consent": {
         "type": "boolean"
+      },
+      "src": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]{0,31}$",
+        "maxLength": 32
       },
       "events": {
         "type": "array",
@@ -1623,7 +1631,8 @@ const QUERY_SCHEMAS: Record<string, unknown> = {
           "wechat",
           "crazygames",
           "itch",
-          "newgrounds"
+          "newgrounds",
+          "site"
         ]
       },
       "publicId": {
@@ -1641,7 +1650,8 @@ const QUERY_SCHEMAS: Record<string, unknown> = {
           "wechat",
           "crazygames",
           "itch",
-          "newgrounds"
+          "newgrounds",
+          "site"
         ]
       },
       "d": {

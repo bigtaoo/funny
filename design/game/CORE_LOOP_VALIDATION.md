@@ -41,6 +41,19 @@ CrazyGames 2026-10-09..10-17 约 1,700 个真人新号（数据 2026-10-20 拉�
 
 - 每个招募渠道一条带标记的链接，会话和账号上都能读到来源，能按来源算 D1 和会话时长。
 - itch 内嵌 iframe 拿不到外层 URL 参数，链接落点要选能带参数的入口。
+- **已实现（2026-10-20）**：落点是自家域名的访客直进构建 `https://play.gamestao.com/?src=<slug>`（[`WEB_PORTALS.md` §8](WEB_PORTALS.md)），
+  机制与首触规则见 [`ANALYTICS_DESIGN.md` §3.6j](ANALYTICS_DESIGN.md)。各渠道链接：
+
+  | 渠道 | 链接 |
+  |---|---|
+  | Reddit（每个 subreddit 一条） | `https://play.gamestao.com/?src=reddit_<子版块>`，如 `reddit_towerdefense`、`reddit_rts` |
+  | itch 社区帖 / devlog | `https://play.gamestao.com/?src=itch_forum`（帖里放这条，不放 itch 游戏页） |
+  | Discord（每个服务器一条） | `https://play.gamestao.com/?src=discord_<服务器>` |
+  | 自己 / 熟人测试 | 不带 `src`，或 `?src=test`（报表里单独一行，判定时不算） |
+
+  itch 游戏页本身的流量没有 `src`，在报表里落到 `platform:itch` 一行，与 itch 自然流量分不开。
+  slug 只用小写字母、数字、`_`、`-`，最长 32；写错的值当没带。
+- 报表（§2 的 n、D1、会话时长中位数）：`server/scripts/srcAttributionReport.mjs`，用法见文件头。
 
 ### 3.3 招募帖
 

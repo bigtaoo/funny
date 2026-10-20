@@ -5,6 +5,7 @@
 // 形态②): holds its own `cols`/`now`, no shared base, no cross-domain calls — assembled by
 // composition in ../service.ts.
 import type { AnalyticsCollections, EventDoc } from '../db';
+import { asAcquisitionSource } from '@nw/shared';
 import { EventBatch, ResolvedGeo, parseUserAgent, clampEventTs } from './defs';
 
 export class IngestService {
@@ -60,6 +61,7 @@ export class IngestService {
     // is always > 0 at this point (see the early return above), and this is the only $inc site for
     // events_count, so each batch still contributes exactly once, with no double-counting.
     if (batch.session_id) {
+      const src = asAcquisitionSource(batch.src);
       await this.cols.sessions.updateOne(
         { _id: batch.session_id },
         {
@@ -71,6 +73,7 @@ export class IngestService {
             started_at: clampEventTs(sessionStart?.ts ?? batch.events[0]?.ts, this.now()),
             scenes_visited: [],
             ...deviceFields,
+            ...(src ? { src } : {}),
           },
           $inc: { events_count: batch.events.length },
         },

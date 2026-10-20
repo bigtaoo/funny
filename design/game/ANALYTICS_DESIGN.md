@@ -101,6 +101,7 @@ interface CommonProps {
   os:            string;   // navigator.platform 或 wx.getSystemInfo
   game_version:  string;   // __NW_BUILD_VERSION__（webpack 注入）
   locale:        string;   // 当前语言
+  src?:          string;   // 首触来源 slug（§3.6j），只在批次元数据里、只写进 sessions
   ts:            number;   // 客户端 unix ms
 }
 ```
@@ -468,6 +469,27 @@ metaserver → admin → ops「Server retention」卡上加了平台选择。**1
 **上线顺序**同 §3.6g。
 
 **2026-10-16 补**：`tutorial_beat_done` 多 `wrong_card`（拖了不是引导的卡）/ `wrong_spot`（引导的卡放错地方），`wrong_drops` = 两者之和保留。同日建造拍、陨石拍改为引导卡放哪都吸到目标，所以这两拍之后只会有 `wrong_card`。见 [`ONBOARDING_DESIGN.md` §17.9](ONBOARDING_DESIGN.md)。
+
+### 3.6j 来源归因：`?src=` 招募链接（2026-10-20）
+
+**为什么要有**：[`CORE_LOOP_VALIDATION.md`](CORE_LOOP_VALIDATION.md) 的继续/止损判定要按招募渠道算 D1 和会话时长（§2、§3.2）。之前客户端不读任何 utm / src / referrer，`platform` 只分到构建，分不出「Reddit 来的」和「itch 页面自己来的」。
+
+**落点**：链接指向自家域名上的访客直进构建 `site`（`https://play.gamestao.com/?src=<slug>`，构建与托管见 [`WEB_PORTALS.md` §8](WEB_PORTALS.md)）。itch 页面是 iframe，外层 URL 参数进不来，所以 itch 页面本身的流量只能落在 `platform = itch` 这一行（和 itch 自然流量混在一起）。
+
+**取值**：URL 上的 `src`，没有就读 `utm_source`。转小写后必须满足 `^[a-z0-9][a-z0-9_-]{0,31}$`，不满足当没带——只收短 slug，不收任何人名、邮箱、帖子标题之类自由文本。客户端（`platform/acquisitionSource.ts`）和两个服务端（`@nw/shared` 的 `asAcquisitionSource`）用同一条规则。
+
+**首触不变**：
+- 客户端：启动时读一次（`IPlatform.getLaunchSource`，只有 `WebPlatform` 及其子类实现；微信、CG 不读）。本地已存 `nw_src` 就用存的，否则把 URL 上的合法值写进 `nw_src`。之后再带别的 `src` 打开也不改。
+- 账号：`/auth/device`、`/auth/register`、`/auth/login` 请求带 `X-NW-Src` 头；metaserver 只在**新建账号**时写 `accounts.signupSrc`（`$exists: false` 守卫，写一次，失败不影响登录），与 `signupPlatform` 同一处（ACCOUNT_DESIGN §2.2）。只加在这三个请求上：auctionsvc 的 CORS 允许头是手写列表，全局加头会让拍卖行的预检失败。
+- 会话：批次元数据多一个 `src`（同一个首触值），analyticsvc 校验后只写进 `sessions` 行（`$setOnInsert`），`session_start` 的 props 里也带一份。事件行不存。
+
+**立场**：`src` 是渠道标签，不是个人数据，与 `signupPlatform` 同一立场；`accounts.signupSrc` 不靠同意（D1 照常按 §3.6e 的 `activeDays` 算），`sessions.src` 只在同意埋点的会话里有（会话时长本来就只有这些人）。
+
+**报表**：`server/scripts/srcAttributionReport.mjs`，两段跑（每个服务的 Mongo 账号只能读自己的库）：
+1. metaserver 容器里 `accounts` 段：按注册日期挑新号（排除机器人、拒绝同意者、已删除；`--exclude` 排除自己的测试号），每号记 `src`（没有时记 `platform:<signupPlatform>`）、D1、是否回来过、最远通关。
+2. analyticsvc 容器里 `sessions` 段：读第 1 段的 JSON，按 `user_id` 连 `sessions`，补会话时长中位数 / 均值，打印每个来源一行。
+
+命令与列含义见脚本文件头；部署顺序：analyticsvc + metaserver 先上，再部署 `site` 包。
 
 ---
 

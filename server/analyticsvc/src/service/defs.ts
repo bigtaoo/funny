@@ -32,6 +32,9 @@ export interface EventBatch {
   screen_w?: number;
   screen_h?: number;
   dpr?: number;
+  /** First-touch recruiting-link tag (`?src=`, ANALYTICS_DESIGN §3.6j). Untrusted: ingest keeps it only if it
+   *  matches ACQUISITION_SOURCE_PATTERN, so free text can never land in the sessions collection. */
+  src?: string;
 }
 
 /**

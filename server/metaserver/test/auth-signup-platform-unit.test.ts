@@ -1,14 +1,14 @@
-// Unit coverage for AccountDoc.signupPlatform (auth/helpers.ts recordSignupPlatform): every auth handler
-// stamps a brand-new account with its allow-listed X-NW-Platform header so the consent-free retention
-// report (retentionReport.ts) can split cohorts by acquisition channel (CrazyGames portal test vs web /
-// wechat). Same FakeCollection + buildApp('../src/app.js') setup as auth-credential-unit.test.ts, and the
+// Unit coverage for AccountDoc.signupPlatform / signupSrc (auth/helpers.ts recordSignupAttribution): every
+// auth handler stamps a brand-new account with its allow-listed X-NW-Platform header so the consent-free
+// retention report (retentionReport.ts) can split cohorts by acquisition channel (CrazyGames portal test vs
+// web / wechat), and with its X-NW-Src recruiting-link tag (ANALYTICS_DESIGN §3.6j). Same FakeCollection + buildApp('../src/app.js') setup as auth-credential-unit.test.ts, and the
 // CrazyGames handler is called directly with a verify() double as in auth-crazygames-unit.test.ts.
 import { describe, it, expect } from 'vitest';
 import { signToken, type AccountDoc, type Collections, type SaveData } from '@nw/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { buildApp } from '../src/app.js';
 import { authCrazyGamesHandler, type CrazyGamesCtx } from '../src/service/auth/crazygames.js';
-import { recordSignupPlatform } from '../src/service/auth/helpers.js';
+import { recordSignupAttribution } from '../src/service/auth/helpers.js';
 import { MetaCore, type ServiceDeps } from '../src/service/base.js';
 import { AccountCache } from '../src/accountCache.js';
 import type { CrazyGamesTokenPayload } from '../src/crazygamesAuth.js';
@@ -35,14 +35,16 @@ function makeDeps(cols: Collections): ServiceDeps {
 }
 
 const platformOf = (cols: { accounts: FakeCollection<AccountDoc> }, id: string) => cols.accounts.docs.get(id)?.signupPlatform;
+const srcOf = (cols: { accounts: FakeCollection<AccountDoc> }, id: string) => cols.accounts.docs.get(id)?.signupSrc;
 
-async function deviceLogin(cols: Collections, deviceId: string, platform?: string) {
+async function deviceLogin(cols: Collections, deviceId: string, platform?: string, src?: string) {
   const app = await buildApp({
     cols, jwt, internalKey: 'k', commercial: fakeCommercial(), gateway: fakeGateway(), authRateLimit: 0, now: () => FIXED_TS,
   });
   try {
     const r = await app.inject({
-      method: 'POST', url: '/auth/device', payload: { deviceId }, headers: platform ? { 'x-nw-platform': platform } : {},
+      method: 'POST', url: '/auth/device', payload: { deviceId },
+      headers: { ...(platform ? { 'x-nw-platform': platform } : {}), ...(src ? { 'x-nw-src': src } : {}) },
     });
     expect(r.statusCode).toBe(200);
     return (JSON.parse(r.payload) as { data: { accountId: string; isNew: boolean } }).data;
@@ -77,17 +79,55 @@ describe('signupPlatform on POST /auth/device', () => {
   });
 });
 
-describe('recordSignupPlatform', () => {
+describe('signupSrc on POST /auth/device', () => {
+  it('a new account created through a ?src= link records the tag next to the platform', async () => {
+    const cols = fakeCols();
+    const d = await deviceLogin(cols, 'dev-src-1', 'site', 'reddit_towerdefense');
+    expect(d.isNew).toBe(true);
+    expect(platformOf(cols, d.accountId)).toBe('site');
+    expect(srcOf(cols, d.accountId)).toBe('reddit_towerdefense');
+  });
+
+  it('a malformed tag stores nothing and does not block the platform', async () => {
+    const cols = fakeCols();
+    const a = await deviceLogin(cols, 'dev-src-bad', 'site', 'Reddit TD');
+    const b = await deviceLogin(cols, 'dev-src-mail', 'site', 'me@example.com');
+    expect(srcOf(cols, a.accountId)).toBeUndefined();
+    expect(srcOf(cols, b.accountId)).toBeUndefined();
+    expect(platformOf(cols, a.accountId)).toBe('site');
+  });
+
+  it('a tag without a recognised platform is still recorded', async () => {
+    const cols = fakeCols();
+    const d = await deviceLogin(cols, 'dev-src-noplat', undefined, 'discord_td');
+    expect(platformOf(cols, d.accountId)).toBeUndefined();
+    expect(srcOf(cols, d.accountId)).toBe('discord_td');
+  });
+
+  it('an existing account is never stamped by a later login through a link', async () => {
+    const cols = fakeCols([{ _id: 'old-3', createdAt: 1, deviceId: 'dev-old-3' }]);
+    expect((await deviceLogin(cols, 'dev-old-3', 'site', 'itch_forum')).isNew).toBe(false);
+    expect(srcOf(cols, 'old-3')).toBeUndefined();
+  });
+});
+
+describe('recordSignupAttribution', () => {
   it('is best-effort: a failing write never throws into the login', async () => {
     const cols = fakeCols([{ _id: 'acc', createdAt: 1 }]);
     cols.accounts.updateOne = (async () => { throw new Error('mongo down'); }) as never;
-    await expect(recordSignupPlatform(makeDeps(cols), 'acc', true, 'web')).resolves.toBeUndefined();
+    await expect(recordSignupAttribution(makeDeps(cols), 'acc', true, 'web')).resolves.toBeUndefined();
   });
 
   it('does not overwrite a value already set (racing second "new" login)', async () => {
     const cols = fakeCols([{ _id: 'acc', createdAt: 1, signupPlatform: 'ios' }]);
-    await recordSignupPlatform(makeDeps(cols), 'acc', true, 'android');
+    await recordSignupAttribution(makeDeps(cols), 'acc', true, 'android');
     expect(platformOf(cols, 'acc')).toBe('ios');
+  });
+
+  it('does not overwrite a src already set (first touch wins)', async () => {
+    const cols = fakeCols([{ _id: 'acc', createdAt: 1, signupSrc: 'reddit_rts' }]);
+    await recordSignupAttribution(makeDeps(cols), 'acc', true, undefined, 'discord_td');
+    expect(srcOf(cols, 'acc')).toBe('reddit_rts');
   });
 });
 

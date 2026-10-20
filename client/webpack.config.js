@@ -35,8 +35,10 @@ module.exports = (env, argv) => {
   // Self-test web portals (design/game/WEB_PORTALS.md): itch.io and Newgrounds host the uploaded zip
   // on their own domains exactly like CrazyGames does, so they are off-origin for the same reasons.
   // Both share one entry and one template (`portal`); TARGET stays the portal's own name so analytics
-  // and the server count each channel apart. Keep in sync with src/platform/clientPlatform.ts.
-  const isWebPortal = ['itch', 'newgrounds'].includes(targetPlatform);
+  // and the server count each channel apart. `site` is the same guest build served from our own
+  // play.gamestao.com (WEB_PORTALS.md §8) — a separate Worker, so it is off-origin from the API too.
+  // Keep in sync with src/platform/clientPlatform.ts.
+  const isWebPortal = ['itch', 'newgrounds', 'site'].includes(targetPlatform);
   const sourceTarget = isWebPortal ? 'portal' : targetPlatform;
   // Builds uploaded by hand to a third-party portal.
   const isPortalUpload = isCrazyGames || isWebPortal;

@@ -649,7 +649,7 @@ schemas:
     properties:
       session_id:   { type: string }
       device_id:    { type: string }
-      platform:     { type: string, enum: [web, wechat, crazygames, itch, newgrounds] }
+      platform:     { type: string, enum: [web, wechat, crazygames, itch, newgrounds, site] }
       os:           { type: string }
       game_version: { type: string }
       locale:       { type: string }
@@ -664,6 +664,9 @@ schemas:
       # it sends reflects `true` here. Server-side: identified batches (JWT present) with this
       # unset/false are discarded (see analyticsvc httpApi.ts); anonymous batches pass through.
       consent:      { type: boolean }
+      # First-touch recruiting-link tag (`?src=` / `?utm_source=`, ANALYTICS_DESIGN §3.6j). Short slug
+      # only; analyticsvc drops anything that does not match the pattern instead of storing it.
+      src:          { type: string, pattern: '^[a-z0-9][a-z0-9_-]{0,31}$', maxLength: 32 }
       events:
         type: array
         maxItems: 100

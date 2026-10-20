@@ -37,7 +37,8 @@ notebook_wars_analytics
 │          started_at: Date, ended_at?: Date, duration_sec?,
 │          scenes_visited[], events_count,
 │          ua?, screen_w?, screen_h?, dpr?, browser?, device_type?, webview?,
-│          ip?, geo_country?, geo_region?, geo_city? }
+│          ip?, geo_country?, geo_region?, geo_city?,
+│          src? }                                         ← 首触来源 slug（2026-10-20，ANALYTICS_DESIGN §3.6j；不合规则的值不落库）
 │       索引：{ started_at: -1 } / { device_id: 1, started_at: -1 } / { ip: 1, started_at: -1 }
 │
 ├── funnels_daily  每日预聚合（永久，ETL job 每小时跑）
