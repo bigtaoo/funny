@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "death_unit",
-  "duration": 0.45,
+  "duration": 0.8,
   "loop": false,
   "defaultColor": "0x222222",
   "layers": [
@@ -9,10 +9,53 @@
       "type": "burst",
       "count": 8,
       "params": {
-        "nearR": { "from": 0, "to": 8 },
-        "farR": { "from": 0, "to": 32 },
-        "alpha": { "from": 1, "to": 0 },
+        "nearR": [
+          { "t": 0, "v": 0 },
+          { "t": 0.5, "v": 10, "ease": "easeOut" }
+        ],
+        "farR": [
+          { "t": 0, "v": 0 },
+          { "t": 0.5, "v": 30, "ease": "easeOut" }
+        ],
+        "alpha": [
+          { "t": 0, "v": 1 },
+          { "t": 0.5, "v": 0 }
+        ],
         "lineWidth": 2
+      }
+    },
+    {
+      "type": "emitter",
+      "count": 10,
+      "emitter": {
+        "lifetime": { "from": 0.35, "to": 0.7 },
+        "velocity": { "min": 35, "max": 75, "angleSpread": 3.1416 },
+        "gravity": 40,
+        "startAlpha": 1,
+        "endAlpha": 0,
+        "startScale": 1,
+        "endScale": 0.4
+      },
+      "params": {
+        "size": 2.6
+      }
+    },
+    {
+      "type": "dots",
+      "count": 5,
+      "params": {
+        "spreadR": 9,
+        "jitter": 1.4,
+        "dotSize": [
+          { "t": 0, "v": 0 },
+          { "t": 0.15, "v": 2.8, "ease": "easeOut" },
+          { "t": 1, "v": 2.2 }
+        ],
+        "alpha": [
+          { "t": 0, "v": 0.9 },
+          { "t": 0.6, "v": 0.75 },
+          { "t": 1, "v": 0 }
+        ]
       }
     },
     {
@@ -20,8 +63,16 @@
       "count": 1,
       "params": {
         "spreadR": 0,
-        "dotSize": { "from": 5, "to": 0 },
-        "alpha": { "from": 1, "to": 0 }
+        "dotSize": [
+          { "t": 0, "v": 0 },
+          { "t": 0.12, "v": 7, "ease": "easeOut" },
+          { "t": 1, "v": 6 }
+        ],
+        "alpha": [
+          { "t": 0, "v": 0.85 },
+          { "t": 0.6, "v": 0.75 },
+          { "t": 1, "v": 0 }
+        ]
       }
     }
   ]

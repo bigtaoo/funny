@@ -40,6 +40,11 @@ export interface PlayOpts {
    * Pass a value derived from the game's init seed when replay visuals must match.
    */
   seed?: number;
+  /**
+   * Uniform size multiplier for the whole instance (default 1). Battle hit/kill splats pass the
+   * board's unitSizeScale so the ink grows with the figures it lands on (ADR-109).
+   */
+  scale?: number;
 }
 
 /** Opaque handle returned by play(); pass to stop() to end a looping effect. */
@@ -118,6 +123,7 @@ export class VFXSystem {
     const gfx = this.pool.pop() ?? new PIXI.Graphics();
     gfx.x = x;
     gfx.y = y;
+    gfx.scale.set(opts?.scale ?? 1);
     gfx.clear();
     this.container.addChild(gfx);
 
