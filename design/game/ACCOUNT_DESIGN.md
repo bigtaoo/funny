@@ -73,6 +73,8 @@ interface AccountDoc {
 
 > **改名与一次免费机会**：改名（`POST /profile/rename`）默认扣 `RENAME_COST`（500 金币）。但从未主动定过名的玩家（游客、微信/OAuth，以及注册时跳过昵称字段的密码用户——他们顶着系统懒回填的默认名）享**一次免费改名**。判定用 `nameChosen`：注册时显式传 `displayName`、或任意一次改名成功，都会置 `nameChosen=true`；`ensureDisplayName` 的懒回填**不**置位（它只是默认名）。`profileRename` 先查 `hasFreeRename`（=`!nameChosen`）：为真则走免费路径（不扣费、不需要 commercial 服务，改名后置 `nameChosen`），否则走原扣费路径。`GET /save` 与改名响应都带 `freeRename` 布尔，客户端据此把改名按钮显示为「免费改名」且不受余额限制（见 `SettingsScene`）。
 
+> **注册归因（只写一次）**：`signupPlatform`（请求头 `X-NW-Platform`，2026-10-13，ANALYTICS_DESIGN §3.6g）与 `signupSrc`（请求头 `X-NW-Src`，2026-10-20，ANALYTICS_DESIGN §3.6j）都只在**新建账号**的那次 `/auth/*` 上写，`$exists: false` 守卫，之后任何登录都不改；写失败只记日志、不影响登录。`signupSrc` 只收 `^[a-z0-9][a-z0-9_-]{0,31}$` 的渠道 slug（`@nw/shared` `asAcquisitionSource`），不是个人数据；账号清除（C5-b 墓碑）时随其它字段一起丢掉。
+
 > `isAnonymous`：只挂 device identity = true；一旦绑定 password/oauth/wx = false。联机/商店/充值要求 `isAnonymous=false`。
 
 ---

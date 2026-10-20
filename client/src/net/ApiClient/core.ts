@@ -75,6 +75,18 @@ export class ApiClientCore {
    */
   onTokenRenewed: ((token: string) => void) | null = null;
 
+  /**
+   * First-touch recruiting-link tag (platform/acquisitionSource.ts), sent as X-NW-Src on the requests
+   * that can create an account so metaserver records AccountDoc.signupSrc (ANALYTICS_DESIGN §3.6j).
+   * Deliberately not a global header: auctionsvc's CORS allow-list is hand-rolled and would reject it.
+   */
+  acquisitionSource: string | null = null;
+
+  /** Extra headers for an account-creating request; undefined when there is no tag. */
+  signupHeaders(): Record<string, string> | undefined {
+    return this.acquisitionSource ? { 'x-nw-src': this.acquisitionSource } : undefined;
+  }
+
   /** @param baseUrl e.g. https://host/api (no trailing slash). */
   constructor(readonly baseUrl: string) {}
 

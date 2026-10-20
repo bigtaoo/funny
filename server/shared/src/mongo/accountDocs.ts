@@ -109,6 +109,12 @@ export interface AccountDoc {
    * Absent on accounts created before it shipped or by a client that sent no / an unknown header.
    */
   signupPlatform?: SignupPlatform;
+  /**
+   * Recruiting-link tag the account was created from (the `X-NW-Src` header of the creating auth request,
+   * ANALYTICS_DESIGN §3.6j; a slug matching ACQUISITION_SOURCE_PATTERN). Same write-once rules as
+   * signupPlatform. Absent when the player did not arrive through a tagged link.
+   */
+  signupSrc?: string;
 }
 
 /** Allow-list for AccountDoc.signupPlatform — the values clients send in `X-NW-Platform`. */

@@ -13,6 +13,7 @@ import { fetchAnalyticsConfig, pingAnonymousFunnelStep, pingDeclinedLaunch, shou
 import { EventQueue, type AnalyticsEvent, type BatchMeta } from './queue';
 import { telemetrySessionId } from './session';
 import { clientPlatformName, type ClientPlatformName } from '../platform/clientPlatform';
+import { acquisitionSource } from '../platform/acquisitionSource';
 
 // NOTE: `bootTimeline.ts` and `idleWatch.ts` are NOT re-exported here, deliberately. Both import
 // `track` from this file, so re-exporting them would close an import cycle for the sake of a shorter
@@ -265,6 +266,7 @@ export async function init(
 
   const deviceFields = getDeviceFields();
 
+  const src = acquisitionSource();
   const getBatchMeta = (): BatchMeta => ({
     session_id: sessionId!,
     device_id: deviceId,
@@ -276,6 +278,8 @@ export async function init(
     // batch that reaches the queue is post-consent by construction.
     consent: consentGranted,
     ...deviceFields,
+    // First-touch recruiting-link tag (ANALYTICS_DESIGN §3.6j); analyticsvc copies it onto the session.
+    ...(src ? { src } : {}),
   });
 
   const q = new EventQueue({ analyticsBaseUrl: base, getToken, getBatchMeta });
@@ -308,7 +312,9 @@ export async function init(
   // Emit session_start (sample=1.0 by default). Before consent it lands in the pre-consent buffer
   // like every other event and is replayed on accept.
   // `locale` is the UI language the game picked; `platform_locale` is what the platform asked for.
-  track('session_start', { platform: platformName, os, locale: getLocale(), platform_locale: getPlatformLanguage() });
+  track('session_start', {
+    platform: platformName, os, locale: getLocale(), platform_locale: getPlatformLanguage(), ...(src ? { src } : {}),
+  });
 }
 
 // ── Session lifecycle → churn_signal + session_end ───────────────────────────

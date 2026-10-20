@@ -12,7 +12,7 @@
 // The signup / tutorial / cleared columns are unaffected.
 //
 // Platform split (`platform`): cohorts can be narrowed to accounts whose `signupPlatform` (recorded at
-// account creation, auth/helpers.ts recordSignupPlatform) is one platform, or to 'unknown' — accounts
+// account creation, auth/helpers.ts recordSignupAttribution) is one platform, or to 'unknown' — accounts
 // without the field (created before it shipped, or by a client that sent no / an unrecognized header).
 import { SIGNUP_PLATFORMS, type Collections, type SignupPlatform } from '@nw/shared';
 import { DAY_MS, eligibleAccountFilter } from './activityDays.js';

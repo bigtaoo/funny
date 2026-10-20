@@ -41,7 +41,7 @@ function defines(cfg: ReturnType<ConfigFactory>): Record<string, string> {
   return Object.fromEntries(Object.entries(d.definitions).map(([k, v]) => [k, JSON.parse(v) as string]));
 }
 
-describe.each(['itch', 'newgrounds'])('the %s portal build', (target) => {
+describe.each(['itch', 'newgrounds', 'site'])('the %s portal build', (target) => {
   it('shares the portal entry and template, but keeps its own TARGET', () => {
     const cfg = config(target, 'production');
     expect(cfg.entry).toBe('./src/entries/portal.ts');
@@ -79,7 +79,7 @@ describe('clientPlatformName() / isPortalBuild()', () => {
   afterEach(() => { delete g.TARGET; vi.resetModules(); });
 
   it.each([
-    ['itch', 'itch', true], ['newgrounds', 'newgrounds', true], ['crazygames', 'crazygames', true],
+    ['itch', 'itch', true], ['newgrounds', 'newgrounds', true], ['site', 'site', true], ['crazygames', 'crazygames', true],
     ['wechat', 'wechat', false], ['web', 'web', false], ['mobile', 'web', false], ['bogus', 'web', false],
   ])('TARGET=%s reports %s (portal: %s)', async (target, name, portal) => {
     g.TARGET = target;
