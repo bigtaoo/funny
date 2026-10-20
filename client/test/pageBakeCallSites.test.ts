@@ -36,6 +36,8 @@ const EXPECTED: Record<string, boolean> = {
   'render/decorCLayer.ts::C-group background doodles':          true,
   'render/decorLayer.ts::battle side-band doodles':             true,
   'render/BoardView.ts::board sheet + ruled grid':              true,
+  // Lane-sized, not page-sized, but laid 1:1 on the board like the sheet under it (ADR-109).
+  'render/BoardView.ts::blocked lane / no-build tiles':         true,
   'scenes/ResultScene/builders.ts::result page margin':         true,
   // ── page RESOLUTION, but not page-sized (see PAGE_RES_ATLASES) ────────────
   'render/paperRules.ts::paper rule strip atlas':               true,
@@ -56,7 +58,7 @@ const LABELS: Record<string, string[]> = {
   'render/wearOverlay.ts':          ['worn-page overlay'],
   'render/decorCLayer.ts':          ['C-group background doodles'],
   'render/decorLayer.ts':           ['battle side-band doodles'],
-  'render/BoardView.ts':            ['board sheet + ruled grid'],
+  'render/BoardView.ts':            ['blocked lane / no-build tiles', 'board sheet + ruled grid'],
   'scenes/ResultScene/builders.ts': ['result page margin'],
   'render/avatar.ts':               ['avatar pencil rim'],
   'render/boil.ts':                 ['per-frame boil offsets'],

@@ -126,6 +126,7 @@
 | [ADR-106](DECISIONS_ADR-086-onward.md#adr-106-render_profile-隐藏时补发短会话里出现过慢帧也报一条--accepted--2026-10-01) | `render_profile` 隐藏时补发：短会话里出现过慢帧也报一条 | Accepted | 2026-10-01 |
 | [ADR-107](DECISIONS_ADR-086-onward.md#adr-107-边框图集预烘焙挪到第一次上屏之后first_frame-只认上屏的那次-render--accepted--2026-10-01) | 边框图集预烘焙挪到第一次上屏之后，`first_frame` 只认上屏的那次 render | Accepted | 2026-10-01 |
 | [ADR-108](DECISIONS_ADR-086-onward.md#adr-108-兑换码整体移除奖励改走邮件--accepted--2026-10-04) | 兑换码整体移除，奖励改走邮件 | Accepted | 2026-10-04 |
+| [ADR-109](DECISIONS_ADR-086-onward.md#adr-109-战斗第一分钟可读性单位按格子定高中号-125-格阻断格改铅笔排线命中击杀改墨溅--accepted--2026-10-20) | 战斗第一分钟可读性：单位按格子定高（中号 1.25 格，取代 ADR-105 的 2026-10-08 封顶）、阻断格改铅笔排线、命中/击杀改墨溅 | Accepted | 2026-10-20 |
 
 ---
 

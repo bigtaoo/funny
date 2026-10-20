@@ -480,6 +480,28 @@ describe.skipIf(!mongo)('analyticsvc service domains (funnel / dist / sessions w
       expect(Object.prototype.hasOwnProperty.call(doc, 'ip')).toBe(false);
     });
 
+    // ANALYTICS_DESIGN §3.6j: the recruiting-link tag is copied onto the session only when it is a short
+    // slug, and only on insert — a later batch can never relabel the session.
+    it('a valid src lands on the sessions doc at insert and is never overwritten by a later batch', async () => {
+      const base = { device_id: 'dev-src-1', platform: 'site', os: 'Windows', game_version: '1', locale: 'en' };
+      await svc.ingestEvents({ ...base, session_id: 'sess-src-1', src: 'reddit_towerdefense', events: [{ event: 'session_start', ts: Date.now() }] }, undefined);
+      await svc.ingestEvents({ ...base, session_id: 'sess-src-1', src: 'discord_td', events: [{ event: 'screen_view', ts: Date.now() }] }, undefined);
+      const doc = await mongo!.collections.sessions.findOne({ _id: 'sess-src-1' });
+      expect(doc?.src).toBe('reddit_towerdefense');
+      expect(doc?.platform).toBe('site');
+    });
+
+    it('a malformed src (free text, email, overlong) is dropped, not stored', async () => {
+      const base = { device_id: 'dev-src-2', platform: 'site', os: 'Windows', game_version: '1', locale: 'en' };
+      const cases: [string, string][] = [['sess-src-bad-1', 'Reddit TD'], ['sess-src-bad-2', 'me@example.com'], ['sess-src-bad-3', 'a'.repeat(33)]];
+      for (const [id, src] of cases) {
+        await svc.ingestEvents({ ...base, session_id: id, src, events: [{ event: 'session_start', ts: Date.now() }] }, undefined);
+        const doc = await mongo!.collections.sessions.findOne({ _id: id });
+        expect(doc).toBeTruthy();
+        expect(Object.prototype.hasOwnProperty.call(doc, 'src')).toBe(false);
+      }
+    });
+
     // ingest.ts: every `batch.<field> ?? <default>` fallback in the EventDoc map (session_id/device_id/
     // platform/os/game_version/locale) — EventBatch types these as required strings, but the HTTP layer
     // casts an untyped JSON body straight to EventBatch (httpApi.ts), so a real client omitting a field

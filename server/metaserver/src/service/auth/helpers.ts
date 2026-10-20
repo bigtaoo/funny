@@ -1,7 +1,7 @@
 // Deps-only helpers shared by every auth/*.ts handler module (2026-08-11 split of service/auth.ts,
 // same "独立函数模块" form as pve/helpers.ts — these two never touch a protected MetaServiceBase
 // method, only `deps`, so no ctx-binding is needed at all.
-import { CARD_DEFS, asSignupPlatform } from '@nw/shared';
+import { CARD_DEFS, asAcquisitionSource, asSignupPlatform, type AccountDoc } from '@nw/shared';
 import { getOrCreateSave } from '../../save.js';
 import { grantCards } from '../../cards.js';
 import type { ServiceDeps } from '../base.js';
@@ -48,27 +48,35 @@ export async function maybeGrantStarterCards(deps: ServiceDeps, accountId: strin
 }
 
 /**
- * Stamp a brand-new account with the platform it signed up from (AccountDoc.signupPlatform), so the
- * consent-free retention report (retentionReport.ts) can split cohorts by acquisition channel. Called
- * next to maybeGrantStarterCards in every auth handler with `clientPlatformOf(req)`. Only allow-listed
- * values are stored; the `$exists: false` guard means a racing second "new" login never overwrites the
- * first value. Best-effort: a write failure must never fail the login, so it is swallowed.
+ * Stamp a brand-new account with where it signed up from: the platform (AccountDoc.signupPlatform), so
+ * the consent-free retention report (retentionReport.ts) can split cohorts by build, and the recruiting
+ * link's tag (AccountDoc.signupSrc, ANALYTICS_DESIGN §3.6j), so scripts/srcAttributionReport.mjs can
+ * split them by channel. Called next to maybeGrantStarterCards in every auth handler with
+ * `clientPlatformOf(req)` / `signupSrcOf(req)`. Only allow-listed values are stored; the `$exists: false`
+ * guard means a racing second "new" login never overwrites the first value. Best-effort: a write failure
+ * must never fail the login, so it is swallowed.
  */
-export async function recordSignupPlatform(
+export async function recordSignupAttribution(
   deps: ServiceDeps,
   accountId: string,
   isNew: boolean,
   rawPlatform: string | undefined,
+  rawSrc?: string,
 ): Promise<void> {
   if (!isNew) return;
+  const set: Pick<AccountDoc, 'signupPlatform' | 'signupSrc'> = {};
   const signupPlatform = asSignupPlatform(rawPlatform);
-  if (!signupPlatform) return;
+  if (signupPlatform) set.signupPlatform = signupPlatform;
+  const signupSrc = asAcquisitionSource(rawSrc);
+  if (signupSrc) set.signupSrc = signupSrc;
+  const fields = Object.keys(set);
+  if (fields.length === 0) return;
   try {
     await deps.cols.accounts.updateOne(
-      { _id: accountId, signupPlatform: { $exists: false } },
-      { $set: { signupPlatform } },
+      { _id: accountId, ...Object.fromEntries(fields.map((f) => [f, { $exists: false }])) },
+      { $set: set },
     );
   } catch {
-    // Analytics-only field; the account itself is fine without it (reported as platform "unknown").
+    // Analytics-only fields; the account itself is fine without them (reported as platform "unknown").
   }
 }

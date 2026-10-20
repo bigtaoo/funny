@@ -3,7 +3,8 @@ import type { IapKind } from '../iap';
 import { WebPlatform } from '../web/WebPlatform';
 
 /**
- * Self-test web-portal builds — itch.io and Newgrounds (design/game/WEB_PORTALS.md).
+ * Self-test web-portal builds — itch.io and Newgrounds — and the own-domain guest build `site` at
+ * play.gamestao.com (design/game/WEB_PORTALS.md §8).
  *
  * The same guest shape as the CrazyGames build, minus any portal SDK: no login screen (a device
  * account is created silently), a non-blocking Terms/Privacy notice instead of an entry gate, free PvE

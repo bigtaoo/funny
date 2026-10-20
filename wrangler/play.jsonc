@@ -1,0 +1,23 @@
+{
+  // 自家域名访客入口 play.gamestao.com 的静态托管（Cloudflare Workers static assets）：TARGET=site 的访客包，
+  // 与 itch / Newgrounds 同一个 portal 入口与 PortalPlatform（静默建号、无登录页、无商店），
+  // 只是挂在自家域名上，招募链接可以带 ?src=（itch 的 iframe 收不到 URL 参数）。
+  // 与 client（nivara.gamestao.com）各一份配置、各一个 Worker，互不影响；纯静态，没有 Worker 脚本。
+  //
+  // 手动部署（先部署服务端：analyticsvc + metaserver 要先认识 platform=site 和 src）：
+  //   cd client && npm run build:site     ← 生产包自动烘焙 api.gamestao.com，未设 NW_BUILD_VERSION 时版本号取 git hash
+  //   cd .. && npx wrangler deploy -c wrangler/play.jsonc
+  // 注意：build:site 与 build:web 都写 client/dist，部署前别让另一个构建覆盖它。
+  //
+  // routes.custom_domain=true 会自动建 DNS + 边缘证书（橙云代理）。
+  // 设计：design/game/WEB_PORTALS.md §8；招募链接格式：design/game/CORE_LOOP_VALIDATION.md §3.2
+  "name": "nivara-play",
+  "compatibility_date": "2025-06-01",
+  "assets": {
+    "directory": "../client/dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    { "pattern": "play.gamestao.com", "custom_domain": true }
+  ]
+}

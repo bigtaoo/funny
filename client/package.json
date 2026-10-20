@@ -13,6 +13,7 @@
     "build:crazygames": "webpack --mode production --env TARGET=crazygames",
     "build:itch": "webpack --mode production --env TARGET=itch",
     "build:newgrounds": "webpack --mode production --env TARGET=newgrounds",
+    "build:site": "webpack --mode production --env TARGET=site",
     "build:wechat": "webpack --mode production --env TARGET=wechat && npm run check:wechatpackage",
     "build:mobile": "webpack --mode production --env TARGET=mobile",
     "deploy:ios": "npm run build:mobile && npx cap sync ios",

@@ -14,6 +14,7 @@ import { stateRecorder } from '../../game/replay/StateRecorder';
 import { playSfx } from '../../audio/audioBus';
 import type { AudioCue } from '../../audio/types';
 import type { GameRendererCore } from './core';
+import { unitSizeScale } from '../unitSize';
 
 /**
  * Spell → VFX id for the one-shot, spatially-anchored spells. Driven by the
@@ -93,11 +94,11 @@ export class EventsPanel {
       case 'unit_attack_hit': {
         this.core.unitView.playHitEffect(event.targetId);
         this.core.unitView.showHpBar(event.targetId);
-        // VFX at the target unit's `hit` attachment point (torso) — falls back
-        // to the grid-cell centre for circle-placeholder / no-attachment units.
+        // Dark ink splat (sized like the figures) at the target's `hit` attachment point, else
+        // the cell centre; the old white tint vanished on the paper board.
         const hitPos = this.core.unitView.getHitPoint(event.targetId);
         if (hitPos) {
-          this.core.vfxSystem.play('hit', hitPos.x, hitPos.y, 0xffffff);
+          this.core.vfxSystem.play('hit', hitPos.x, hitPos.y, undefined, { scale: unitSizeScale(this.core.layout.cellSize) });
         }
         break;
       }
@@ -138,7 +139,7 @@ export class EventsPanel {
         this.core.unitView.playDeathEffect(event.unitId);
         // Vec2_fp carries the authoritative death position
         const p = this.core.boardView.gridToScreen(event.pos.col, fromFp(event.pos.y_fp));
-        this.core.vfxSystem.play('death_unit', p.x, p.y, 0x222222);
+        this.core.vfxSystem.play('death_unit', p.x, p.y, undefined, { scale: unitSizeScale(this.core.layout.cellSize) });
         break;
       }
       case 'building_destroyed': {

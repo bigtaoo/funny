@@ -1,6 +1,7 @@
 // Shared level fixture for the input / drag-preview UI tests. Their hand-slot constants depend on the
 // exact opening hand, so the fixture pins ch1_lv1's pre-redesign 12-card loadout instead of following
-// campaign content edits (ONBOARDING_DESIGN §17 trimmed the real ch1_lv1 loadout to five cards).
+// campaign content edits (ONBOARDING_DESIGN §17 trimmed the real ch1_lv1 loadout to five cards; §18 capped its
+// non-unit cards in hand at two, which this fixture also drops so the opening hand keeps its four buildings).
 import { getLevel } from '../../src/game';
 
 const INPUT_TEST_LOADOUT = [
@@ -9,5 +10,5 @@ const INPUT_TEST_LOADOUT = [
 ];
 
 export function inputTestLevel() {
-  return { ...getLevel('ch1_lv1')!, loadout: INPUT_TEST_LOADOUT, cardUnlocks: undefined };
+  return { ...getLevel('ch1_lv1')!, loadout: INPUT_TEST_LOADOUT, cardUnlocks: undefined, maxNonUnitCardsInHand: undefined };
 }

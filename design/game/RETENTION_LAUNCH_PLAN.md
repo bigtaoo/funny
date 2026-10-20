@@ -1,6 +1,7 @@
 # CrazyGames 上线留存计划
 
 > 状态：**进行中**（2026-09-23 立项）· 权威：本文（CrazyGames 上线前后的留存修复排期与决策记录）· 相关：[`ANALYTICS_DESIGN.md`](ANALYTICS_DESIGN.md) / [`ANALYTICS_DESIGN_BACKEND.md`](ANALYTICS_DESIGN_BACKEND.md)（埋点权威）、[`ONBOARDING_DESIGN.md`](ONBOARDING_DESIGN.md)（FTUE 流程权威）、[`RETENTION_DESIGN.md`](RETENTION_DESIGN.md)（签到/任务权威）、[`COMPLIANCE_GLOBAL.md`](COMPLIANCE_GLOBAL.md)（年龄门/同意墙权威）
+> 2026-10-20：CrazyGames Basic Launch 被拒后，门户留存计划由 [`CORE_LOOP_VALIDATION.md`](CORE_LOOP_VALIDATION.md)（塔防/策略玩家留存实验 + 止损线）接替。
 
 ## 0. 背景与目标
 

@@ -17,6 +17,7 @@ import type { AppViews } from './AppViews';
 import type { EntryNoticeHost } from '../ui/dialogs/EntryNoticeStrip';
 import type { Replay } from '../game';
 import { initI18n, t } from '../i18n';
+import { captureAcquisitionSource } from '../platform/acquisitionSource';
 import { LocalSaveStore, SaveManager, ReplayStore } from '../game/meta';
 import { ApiClient } from '../net/ApiClient';
 import { getApiBaseUrl, getGatewayWsUrl, persistGatewayWsUrl } from '../net/config';
@@ -65,10 +66,14 @@ export interface AppCore {
 export function createAppCore(platform: IPlatform, views: AppViews): AppCore {
   // i18n must be ready before any scene builds its texts / playerName() runs.
   initI18n(platform.getLanguage(), platform.storage, platform.supportedLocales);
+  // Recruiting-link tag (ANALYTICS_DESIGN §3.6j): resolved before analytics init and the first auth
+  // request, both of which carry it.
+  const acquisitionSrc = captureAcquisitionSource(platform);
 
   // ── SaveManager: local-first save + optional cloud sync ─────────────────────
   const baseUrl = getApiBaseUrl(platform.storage);
   const api = baseUrl ? new ApiClient(baseUrl) : undefined;
+  api?.setAcquisitionSource(acquisitionSrc);
   // Sliding token renewal (ACCOUNT_DESIGN §5): ApiClient swaps the renewed token into its own
   // in-memory field, but `nw_token` has exactly one owner — this layer (doAuth writes it on login,
   // doLogout removes it) — so persisting it is wired from here rather than from the transport.

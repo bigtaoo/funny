@@ -3,10 +3,10 @@
  * server allow-lists (`X-NW-Platform`, analytics `platform`, signup cohort). One source for every
  * reader so a new build target cannot be reported as 'web' by one of them and as itself by another.
  *
- * `itch` / `newgrounds` are the self-test web-portal builds (design/game/WEB_PORTALS.md); they mirror
- * server/shared/src/webPortals.ts.
+ * `itch` / `newgrounds` are the self-test web-portal builds and `site` the own-domain guest build at
+ * play.gamestao.com (design/game/WEB_PORTALS.md §8); they mirror server/shared/src/webPortals.ts.
  */
-export const WEB_PORTAL_TARGETS = ['itch', 'newgrounds'] as const;
+export const WEB_PORTAL_TARGETS = ['itch', 'newgrounds', 'site'] as const;
 export type WebPortalTarget = (typeof WEB_PORTAL_TARGETS)[number];
 export type ClientPlatformName = 'web' | 'wechat' | 'crazygames' | WebPortalTarget;
 

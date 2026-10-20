@@ -383,6 +383,13 @@ export interface IPlatform {
    * Returns null if absent.
    */
   getLaunchShareCode(): string | null;
+
+  /**
+   * Raw recruiting-link tag from the launch URL (`?src=`, else `?utm_source=`; ANALYTICS_DESIGN §3.6j).
+   * Web builds only (web and the web-portal / own-domain guest builds); platforms without a launch URL
+   * the owner controls leave it unimplemented. Unvalidated: platform/acquisitionSource.ts normalises it.
+   */
+  getLaunchSource?(): string | null;
 }
 
 /** gameserver WS event callbacks (provided by NetClient, triggered by the platform socket). */

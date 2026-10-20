@@ -118,6 +118,11 @@ export class ApiClient {
     this.core.onTokenRenewed = fn;
   }
 
+  /** First-touch recruiting-link tag sent with account-creating auth calls (ANALYTICS_DESIGN §3.6j). */
+  setAcquisitionSource(src: string | null): void {
+    this.core.acquisitionSource = src;
+  }
+
   getToken(): string | null {
     return this.core.getToken();
   }

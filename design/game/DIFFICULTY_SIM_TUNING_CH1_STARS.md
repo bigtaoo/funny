@@ -70,6 +70,10 @@ lv1 已是轻松上手的 on-ramp（对保守 AI 都偏易 → 人类更轻松�
 
 CG 首周第一局偏长、中途离开多：波次压到 120/264/444/624 tick，Lena 首领 840 tick（原 1320，删第二个 Lena 和收尾两个杂兵），`enemyScale` hp/dmg 降到 0.8，`starThresholds` [1, 60, 82]。基线仍 100% 通关，一档从 3★ 变 2★（`baseline.json` 已更新）；实机手打约 1:16–1:20 游戏时间。
 
+### lv1 手牌非单位上限（2026-10-20，ONBOARDING_DESIGN §18）
+
+只放兵的新手在 lv1 全输：loadout 5 张里 3 张非单位，手牌约 9 s 就被堵死。加 `maxNonUnitCardsInHand: 2`、`starThresholds` [1, 60, 82] → [1, 50, 82]，波次与 `enemyScale` 不动。脚本玩家（`client/test/scriptedPlayers.ts`）：只放兵 2.5 s 间隔 0/5 → 5/5 胜（42–49 s 满血 2★），不出牌仍 33 s 输。难度模拟器 AI 的 fresh 档 2★100% → 3★100%（`baseline.json` 已更新）。回归：`client/test/difficulty/ch1Lv1Floor.test.ts`。
+
 ## ch1 整章重调（✅ 已应用 2026-06-24）
 
 **原状**：从 lv3 起即硬核曲线——enemyScale 线性涨到 hp×1.63/dmg×1.45、敌人数到 134、

@@ -70,7 +70,7 @@ export function accountIdOf(req: FastifyRequest): string {
 }
 
 /**
- * Client-declared request platform (X-NW-Platform header: 'ios' | 'android' | 'web' | 'wechat' | 'crazygames' | 'itch' | 'newgrounds'),
+ * Client-declared request platform (X-NW-Platform header: 'ios' | 'android' | 'web' | 'wechat' | 'crazygames' | 'itch' | 'newgrounds' | 'site'),
  * forwarded verbatim to commercial as `clientPlatform` — determines which recharged-pool bucket (ADR-020,
  * server/commercial/src/spendChannel.ts) a wallet mutation may spend from / display alongside the free pool.
  * Absent/unrecognized header → undefined, which commercial defaults to the 'web' bucket (today's behavior for
@@ -78,6 +78,15 @@ export function accountIdOf(req: FastifyRequest): string {
  */
 export function clientPlatformOf(req: FastifyRequest): string | undefined {
   const h = req.headers['x-nw-platform'];
+  return typeof h === 'string' && h ? h : undefined;
+}
+
+/**
+ * Recruiting-link tag the client arrived through (X-NW-Src header, ANALYTICS_DESIGN §3.6j). Raw: the only
+ * consumer, recordSignupAttribution, validates it against ACQUISITION_SOURCE_PATTERN.
+ */
+export function signupSrcOf(req: FastifyRequest): string | undefined {
+  const h = req.headers['x-nw-src'];
   return typeof h === 'string' && h ? h : undefined;
 }
 

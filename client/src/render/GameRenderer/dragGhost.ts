@@ -8,8 +8,8 @@ import { ATTACK_LANES } from '@nw/engine/config';
 import type { BuildingType, CardDefinition, UnitType } from '@nw/engine/types';
 import { CardType } from '../../game';
 import type { GameRendererCore } from './core';
-import { boardUnitHeight } from '../unitSize';
-import { BUILDING_SPRITE_SIZE, buildingTextureUrl } from '../BuildingView';
+import { boardBuildingSize, boardUnitHeight } from '../unitSize';
+import { buildingTextureUrl } from '../BuildingView';
 import { palette } from '../theme';
 import { FS, fitFont } from '../fontScale';
 import { containScale } from '../cardArt';
@@ -137,7 +137,8 @@ export function landingSpot(
     if (board.hasBuildingAt(col, buildRow) || board.isNoBuild(col, buildRow)) return null;
     const pos = core.layout.gridToScreen(col, buildRow);
     const tex = PIXI.Texture.from(buildingTextureUrl(card.buildingType as BuildingType));
-    return { tex, x: pos.x, y: pos.y, w: BUILDING_SPRITE_SIZE, h: BUILDING_SPRITE_SIZE };
+    const size = boardBuildingSize(core.layout.cellSize);
+    return { tex, x: pos.x, y: pos.y, w: size, h: size };
   }
   return null;
 }

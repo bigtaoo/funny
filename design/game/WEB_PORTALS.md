@@ -19,7 +19,7 @@
 
 和 CrazyGames 构建同一形态：**访客直进、无登录页、无付费、无广告**，只是不带任何门户 SDK。
 
-- 两个 webpack TARGET：`itch`、`newgrounds`。共用 `src/entries/portal.ts` 与 `public/portal/index.html`；
+- 两个 webpack TARGET：`itch`、`newgrounds`（2026-10-20 起多一个自家域名的 `site`，见 §8）。共用 `src/entries/portal.ts` 与 `public/portal/index.html`；
   TARGET 的值本身就是渠道名，打进 `globalThis.TARGET`，所以分析与服务端按渠道分开计数。
 - 离源（off-origin）：包跑在门户自己的域名（`html.itch.zone`、`uploads.ungrounded.net`）下，
   生产构建烤入绝对后端地址（`https://api.gamestao.com`），和 CG 一样排除 Paddle 与五个网页付费/法务页面。
@@ -46,6 +46,8 @@
 不在允许名单里的值会被记成 `unknown` 或忽略——所以**必须先部署服务端（analyticsvc + metaserver + admin），再上传门户包**，否则头几天的数据全落 `unknown`。
 
 钱包分桶（`spendChannelOf`）对未知平台默认 `web`，门户包没有充值入口，不需要改。
+
+`platform` 只分到构建；同一构建里再按招募渠道分，用 `?src=`（§8、ANALYTICS_DESIGN §3.6j）。
 
 ## 4. 上传与发布
 
@@ -123,3 +125,17 @@ itch 建议页面放预告片 / 动图封面提高「进页 → 开玩」转化�
    首次运行先把 `frames.txt` 转成恒定 30 fps 的 `<recDir>/full.mp4`，再按段 `trim`/`concat` 硬切出 MP4（crf 18）和 GIF
    （裁掉两侧涂鸦边 `crop=880:698:200:0` → 630×500、10 fps、64 色、不抖动——纸纹上抖动是逐帧噪点，白占约 25% 体积）。
    本次（rec7）用的是 `"27.5-34.5,91.5-96,189-205.5" "192.5-206"` → MP4 28 s / 3.8 MB，GIF 13.5 s / 2.5 MB，两者都收在胜利结算页。
+
+## 8. 自家域名访客入口 `site`（2026-10-20）
+
+为 [`CORE_LOOP_VALIDATION.md`](CORE_LOOP_VALIDATION.md) 的招募实验而加：招募链接要带 `?src=<渠道>`，itch 的 iframe 收不到外层参数；
+网页版（`nivara.gamestao.com`）先过年龄/同意墙、再到登录页，「单机试玩」不建账号，次留算不出来，跟门户受众的体验也不一样。
+
+- 构建：TARGET `site`，与 itch 同一个入口、模板和 `PortalPlatform`（访客直进、入口只有告知条、免体力、无付费无广告、英文优先）。
+  它也算离源：后端在 `api.gamestao.com`，生产构建烤绝对地址，不带付费页和法务页。`platform = site`，各层允许名单走 `WEB_PORTAL_PLATFORMS`（§3）。
+- 托管：Cloudflare Worker `nivara-play`（`wrangler/play.jsonc`，纯静态资源），域名 `play.gamestao.com`。
+- 部署（手动，不进 CI）：先部署 analyticsvc + metaserver（含新的允许名单与 `src` 字段），再
+  `cd client && npm run build:site`，回仓库根 `npx wrangler deploy -c wrangler/play.jsonc`。
+  `build:site` 和 `build:web` 写同一个 `client/dist`，部署前别混着跑。
+- 链接：`https://play.gamestao.com/?src=<slug>`，各渠道的 slug 见 CORE_LOOP_VALIDATION §3.2。`utm_source` 等价于 `src`。
+- 看数据：`boots_daily` / `funnel_anon_daily` 用 `platform = site`；按来源的 D1 / 会话时长用 `server/scripts/srcAttributionReport.mjs`。

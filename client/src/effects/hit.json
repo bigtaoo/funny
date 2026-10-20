@@ -1,26 +1,52 @@
 {
   "schemaVersion": 1,
   "id": "hit",
-  "duration": 0.25,
+  "duration": 0.3,
   "loop": false,
   "defaultColor": "0x222222",
   "layers": [
     {
-      "type": "ring",
+      "type": "spokes",
+      "count": 5,
       "params": {
-        "radius": { "from": 0, "to": 26 },
-        "alpha": { "from": 1, "to": 0 },
-        "lineWidth": 2
+        "innerR": { "from": 4, "to": 10, "ease": "easeOut" },
+        "outerR": { "from": 7, "to": 16, "ease": "easeOut" },
+        "alpha": { "from": 0.9, "to": 0 },
+        "lineWidth": 1.5
       }
     },
     {
-      "type": "spokes",
+      "type": "emitter",
       "count": 6,
+      "emitter": {
+        "lifetime": { "from": 0.55, "to": 1 },
+        "velocity": { "min": 22, "max": 40, "angleSpread": 3.1416 },
+        "gravity": 30,
+        "startAlpha": 0.95,
+        "endAlpha": 0,
+        "startScale": 1,
+        "endScale": 0.5
+      },
       "params": {
-        "innerR": { "from": 0, "to": 11.7 },
-        "outerR": { "from": 0, "to": 23.92 },
-        "alpha": { "from": 1, "to": 0 },
-        "lineWidth": 2
+        "size": 1.8
+      }
+    },
+    {
+      "type": "dots",
+      "count": 3,
+      "params": {
+        "spreadR": 2.5,
+        "jitter": 1.6,
+        "dotSize": [
+          { "t": 0, "v": 0 },
+          { "t": 0.2, "v": 3.2, "ease": "easeOut" },
+          { "t": 1, "v": 2.4 }
+        ],
+        "alpha": [
+          { "t": 0, "v": 0.9 },
+          { "t": 0.55, "v": 0.85 },
+          { "t": 1, "v": 0 }
+        ]
       }
     }
   ]

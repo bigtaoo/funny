@@ -273,6 +273,15 @@ LevelDef.lanePunish?: {
 - **滚石**：红色预警线贯穿整条车道 → 下一帧手绘岩块自一端级联铺开 → 该列玩家单位受伤/倒地。敌方（owner 1）施法与玩家施法走的是同一条渲染路径——`GameRenderer/events.ts` 的 `spell_cast` 分支对 Rockslide **不读 owner**，所以这里没有新渲染代码。
 - **侧移**：全部倒在 col 4 的盾兵，27 秒后散布在 col 2/3/4 三条车道上，最靠前、贴着敌人的那个留在原地。「前排守线、队尾铺开」在画面上成立。
 
+### 4.9.6 maxNonUnitCardsInHand 手牌非单位上限（2026-10-20 落地）
+
+| 字段 | `maxNonUnitCardsInHand?: number`（≥ 0；缺省 = 旧行为，发牌 PRNG 消耗逐字节不变） |
+|---|---|
+| 语义 | 补牌（含开局发牌）时，其余格子里的非单位卡（建筑 / 法术）已达上限 → 这一张只从 loadout 的单位卡里均匀抽 |
+| 解决的问题 | loadout 里非单位卡占多数的关，只放兵的玩家手牌几秒内就被塔 / 陨石 / 兵营堵满，无兵可放 |
+| 引擎 | `UniformCardDrawPolicy.draw(heldNonUnits)` + `Hand.countNonUnits(exceptIndex)`；`setup/drawPolicy.ts` 有此字段即建自定义发牌策略 |
+| 接入 | 只有 `ch1_lv1` = 2（[ONBOARDING_DESIGN §18](ONBOARDING_DESIGN.md)）。改关卡玩法要同步抬 `contentRev.ts` |
+
 ---
 
 ## 5. 数据结构草案

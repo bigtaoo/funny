@@ -8,6 +8,7 @@ import { Side, UnitType } from '@nw/engine/types';
 import { factionInk, fx } from '../theme';
 import { barSprite } from '../barSprite';
 import { bakeLazy } from '../bake';
+import { unitSizeScale } from '../unitSize';
 import infantryTaoUrl from '../../assets/units/infantry.tao';
 import archerTaoUrl from '../../assets/units/archer.tao';
 import shieldBearerTaoUrl from '../../assets/units/shieldbearer.tao';
@@ -237,6 +238,19 @@ export const HP_BAR_WIDTH  = 20;
 export const HP_BAR_HEIGHT = 3;
 /** HP bar Y offset above the unit centre (circle placeholder units). */
 export const HP_BAR_Y      = -(RADIUS + 8);
+
+/**
+ * On-board HP bar size for a board with `cellSize` cells: the literal 20x3 bar grows with the
+ * units' own {@link unitSizeScale} (ADR-109), so a bar keeps its width relative to the figure it
+ * sits on. Height never drops under the literal 3 px. Constant for a whole UnitView (one board).
+ */
+export function hpBarSize(cellSize: number | undefined): { w: number; h: number } {
+  const s = unitSizeScale(cellSize);
+  return {
+    w: Math.round(HP_BAR_WIDTH * s),
+    h: Math.max(HP_BAR_HEIGHT, Math.round(HP_BAR_HEIGHT * s)),
+  };
+}
 
 /**
  * HP bar Y for a stickman unit — sits just above the crown. Now that each tier

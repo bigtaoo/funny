@@ -87,44 +87,59 @@ export const UNIT_SIZE_TIER: Record<UnitType, SizeTier> = {
 
 /**
  * Target on-screen height (px) for a unit type, before any board constraint. Battle
- * board units use {@link boardUnitHeight} instead (it shrinks on small cells).
+ * board units use {@link boardUnitHeight} instead (it scales with the cell, ADR-109).
  */
 export function targetScreenHeight(type: UnitType): number {
   return TARGET_SCREEN_PX[UNIT_SIZE_TIER[type]];
 }
 
 /**
- * Board cell size (design px) at and above which units render at the full
- * {@link TARGET_SCREEN_PX} height. The tier heights are literal design px while
- * the cell is `floor(70·k)` (landscape) / `floor(84·k)` (portrait), so on a short
- * landscape canvas the cell shrinks under a fixed-height unit and the figure spills
- * into the neighbouring lane (722×406: cell 42, Medium = 1.29 cells). 54 is the
- * Medium height itself, i.e. below this cell size Medium is held at exactly one
- * cell. The CrazyGames reviewer canvas (1100×574 → cell 60), every 1080-tall
- * landscape (cell 70) and every portrait screen (cell ≥ 56) sit above it and are
- * unchanged. ADR-105 amendment 2026-10-08.
+ * How many board cells tall a Medium unit stands. Every tier is sized off the cell so the
+ * S/M/L/XL ratios hold and the figure reads at the same size relative to the board on every
+ * canvas: S 1.06 · M 1.25 · L 1.48 · XL 1.88 cells. Above one cell on purpose — a figure held
+ * at one cell (the 2026-10-08 cap) or under it (the old literal 54 px on a 70 px cell) was
+ * ~25–37 CSS px on a 1568×744 desktop, too small to tell infantry from archers in the first
+ * minute. The crown pokes ~0.35 cell into the lane above; UnitView y-sorts so the lower
+ * unit stays in front. ADR-109.
  */
-export const UNIT_SIZE_FULL_CELL = 54;
+export const UNIT_M_CELLS = 1.25;
 
 /**
  * Board-unit size factor for a board with `cellSize` design px cells:
- * `min(1, cellSize / UNIT_SIZE_FULL_CELL)`. Applies uniformly to every tier, so the
- * S/M/L/XL proportions never change. A missing / non-positive cell size (headless
- * stubs) means "no board constraint" → 1.
+ * `cellSize × UNIT_M_CELLS / TARGET_SCREEN_PX.M`, i.e. the factor that makes Medium exactly
+ * {@link UNIT_M_CELLS} cells tall. Applies uniformly to every tier, so the S/M/L/XL
+ * proportions never change. A missing / non-positive cell size (headless stubs) means
+ * "no board" → 1 (the literal tier heights).
  */
 export function unitSizeScale(cellSize: number | undefined): number {
   if (cellSize === undefined || !Number.isFinite(cellSize) || cellSize <= 0) return 1;
-  return Math.min(1, cellSize / UNIT_SIZE_FULL_CELL);
+  return (cellSize * UNIT_M_CELLS) / TARGET_SCREEN_PX[SizeTier.Medium];
 }
 
 /**
  * On-board height (design px) of a unit type on a board with `cellSize` cells —
  * {@link targetScreenHeight} × {@link unitSizeScale}. The ONE value every battle-board
- * consumer sizes from (unit rig/frame-sheet scale, draft placeholder, HP-bar anchor,
- * drag landing preview); don't re-apply the factor anywhere else.
+ * consumer sizes from (unit rig/frame-sheet scale, draft placeholder, HP-bar anchor and
+ * width, drag landing preview); don't re-apply the factor anywhere else.
  */
 export function boardUnitHeight(type: UnitType, cellSize: number | undefined): number {
   return targetScreenHeight(type) * unitSizeScale(cellSize);
+}
+
+/**
+ * Building art width as a multiple of the cell. Buildings grow with the units (a tower that
+ * a soldier towers over reads as a prop) but stay close to their one-cell footprint so two
+ * towers in neighbouring lanes don't merge. ADR-109.
+ */
+export const BUILDING_CELLS = 1.1;
+
+/** Literal building art width (design px) with no board — headless stubs and the old default. */
+export const BUILDING_BASE_SIZE = 56;
+
+/** On-board building art width (design px) for a board with `cellSize` cells. */
+export function boardBuildingSize(cellSize: number | undefined): number {
+  if (cellSize === undefined || !Number.isFinite(cellSize) || cellSize <= 0) return BUILDING_BASE_SIZE;
+  return Math.round(cellSize * BUILDING_CELLS);
 }
 
 /** Target authoring-space texture height (px) for a unit type. */

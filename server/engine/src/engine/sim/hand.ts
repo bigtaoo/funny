@@ -8,7 +8,7 @@ import { type OwnerId, Side } from '../../types';
 
 /** Draw one card into a hand slot and emit card_drawn. */
 export function drawIntoSlot(state: GameState, player: Player, owner: OwnerId, slotIndex: number, duration: number): void {
-  const card = player.drawPolicy.draw();
+  const card = player.drawPolicy.draw(player.hand.countNonUnits(slotIndex));
   player.hand.drawIntoSlot(slotIndex, card, duration);
   state.pushEvent({
     type:                'card_drawn',

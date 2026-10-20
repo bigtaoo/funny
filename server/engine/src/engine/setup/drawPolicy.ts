@@ -21,7 +21,8 @@ export function applyPveDrawPolicy(state: GameState, level: LevelDefinition, see
   const { loadout, bannedCards, levelSpells } = level;
   const loadoutSet = loadout     ? new Set(loadout)     : null;
   const bannedSet  = bannedCards ? new Set(bannedCards) : null;
-  const needsCustomPolicy = loadoutSet || bannedSet || (levelSpells && levelSpells.length > 0);
+  const needsCustomPolicy = loadoutSet || bannedSet || (levelSpells && levelSpells.length > 0)
+    || level.maxNonUnitCardsInHand !== undefined;
   if (!needsCustomPolicy) return [];
 
   const pool = (CARD_DEFINITIONS as readonly CardDefinition[]).filter((c) => {
@@ -63,7 +64,7 @@ export function applyPveDrawPolicy(state: GameState, level: LevelDefinition, see
     const filler = pool.filter((c) => !teachSet.has(c.id));
     state.bottomPlayer.drawPolicy = new TutorialDrawPolicy(teach, filler, drawPrng);
   } else {
-    state.bottomPlayer.drawPolicy = new UniformCardDrawPolicy(drawPrng, finalPool);
+    state.bottomPlayer.drawPolicy = new UniformCardDrawPolicy(drawPrng, finalPool, level.maxNonUnitCardsInHand);
   }
 
   return initialSpellCards;

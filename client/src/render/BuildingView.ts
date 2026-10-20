@@ -8,9 +8,16 @@ import { ObjectPool } from '../cache/ObjectPool';
 import barracksTexUrl from '../assets/buildings/game_infantry_barracks.png';
 import archerTexUrl from '../assets/buildings/game_arrow_tower.png';
 import { barSprite, setBarRatio } from './barSprite';
+import { BUILDING_BASE_SIZE, boardBuildingSize } from './unitSize';
 
-const SPRITE_SIZE = 56;
-/** On-board building size (design px) — the drag's landing preview draws at the same size. */
+/**
+ * Building art width in the container's local space. Everything inside a building container
+ * (sprite, faction patch, HP bar, recoil) is laid out at this size; the container itself is
+ * then scaled to the board's {@link boardBuildingSize} (ADR-109), so this file keeps one
+ * geometry for every cell size.
+ */
+const SPRITE_SIZE = BUILDING_BASE_SIZE;
+/** Local-space building art width (design px) before the board scale. */
 export const BUILDING_SPRITE_SIZE = SPRITE_SIZE;
 
 /** The board sprite of a building type — shared with the drag's landing preview. */
@@ -115,6 +122,8 @@ export class BuildingView {
   readonly container: PIXI.Container;
 
   private readonly boardView: BoardView;
+  /** Container scale that draws the local SPRITE_SIZE art at the board's building size. */
+  private readonly boardScale: number;
   private sprites: Map<number, PIXI.Container> = new Map();
   private phases:  Map<number, number>          = new Map();
   /**
@@ -150,6 +159,7 @@ export class BuildingView {
   constructor(boardView: BoardView, private readonly localSide: Side) {
     this.boardView = boardView;
     this.container = new PIXI.Container();
+    this.boardScale = boardBuildingSize(boardView.cellSize) / SPRITE_SIZE;
   }
 
   // ─── Per-frame update ─────────────────────────────────────────────────────
@@ -258,7 +268,7 @@ export class BuildingView {
     }
     this.fitSprite(c, building);
 
-    // Spawn animation: scale 0→1, ease-out cubic, ~0.3s at 60fps
+    // Spawn animation: scale 0→boardScale, ease-out cubic, ~0.3s at 60fps
     c.scale.set(0);
     let elapsed = 0;
     const DURATION = 18;
@@ -266,7 +276,7 @@ export class BuildingView {
       elapsed += dt;
       const t     = Math.min(elapsed / DURATION, 1);
       const scale = 1 - Math.pow(1 - t, 3);
-      c.scale.set(scale);
+      c.scale.set(scale * this.boardScale);
       if (t >= 1) {
         PIXI.Ticker.shared.remove(onTick);
         this.fxTicks.delete(onTick);

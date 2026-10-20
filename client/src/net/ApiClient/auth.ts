@@ -61,7 +61,7 @@ export class AuthService implements AuthApi {
     const body = cred.kind === 'wx' ? { code: cred.code }
       : cred.kind === 'crazygames' ? { token: cred.token, ...(guestToken ? { guestToken } : {}) }
       : { deviceId: cred.deviceId };
-    const data = await this.core.post<AuthResult>(path, body);
+    const data = await this.core.post<AuthResult>(path, body, this.core.signupHeaders());
     this.core.token = data.token;
     return data;
   }
@@ -73,14 +73,14 @@ export class AuthService implements AuthApi {
       loginId,
       password,
       ...(displayName ? { displayName } : {}),
-    });
+    }, this.core.signupHeaders());
     this.core.token = data.token;
     return data;
   }
 
   /** Password-based login; on success the token is retained automatically. */
   async login(loginId: string, password: string): Promise<AuthResult> {
-    const data = await this.core.post<AuthResult>('/auth/login', { loginId, password });
+    const data = await this.core.post<AuthResult>('/auth/login', { loginId, password }, this.core.signupHeaders());
     this.core.token = data.token;
     return data;
   }
