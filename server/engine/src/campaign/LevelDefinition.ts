@@ -63,6 +63,12 @@ export interface LevelDefinition {
    * {@link import('./assist').applyAssist}. Pure flag — the transform itself is fixed in code.
    */
   assistOnLoss?: boolean;
+  /**
+   * Hand-composition floor for first-contact levels (ONBOARDING_DESIGN §18): once the other hand
+   * slots hold this many non-unit cards (buildings / spells), every further draw is a unit card.
+   * Keeps a player who only drops soldiers from being dealt an all-building hand. Omit = uniform draw.
+   */
+  maxNonUnitCardsInHand?: number;
   /** PvE-only level spells force-injected into the player's opening hand (§4.9.2). */
   levelSpells?: { cardId: string; initialCount: number }[];
   /** Scripted answer to a player lane wall (§4.9.5). Omitted → disabled. */

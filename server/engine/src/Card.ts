@@ -1,6 +1,6 @@
 import { CARD_DEFINITIONS, CARD_REFRESH_TICKS, HAND_SIZE } from './config';
 import { Prng } from './math/prng';
-import type { CardDefinition } from './types';
+import { CardType, type CardDefinition } from './types';
 
 // ─── Draw policy ─────────────────────────────────────────────────────────────
 
@@ -10,7 +10,11 @@ import type { CardDefinition } from './types';
  * Future: weighted by phase, tier, base level — replace implementation only.
  */
 export interface ICardDrawPolicy {
-  draw(): CardDefinition;
+  /**
+   * @param heldNonUnits  Non-unit cards (buildings / spells) in the *other* hand slots at draw
+   *                      time. Policies built with a non-unit cap use it; others ignore it.
+   */
+  draw(heldNonUnits?: number): CardDefinition;
   /**
    * Mid-battle card unlock (level `cardUnlocks`, ONBOARDING_DESIGN §17.1): add `card` to the pool and make
    * it the very next draw. Deterministic — called from the engine step at a fixed tick.
@@ -22,7 +26,12 @@ export class UniformCardDrawPolicy implements ICardDrawPolicy {
   private readonly pool: CardDefinition[];
   private forced: CardDefinition[] = [];
 
-  constructor(private readonly prng: Prng, pool?: readonly CardDefinition[]) {
+  /**
+   * @param maxNonUnits  Level `maxNonUnitCardsInHand` (ONBOARDING_DESIGN §18): once the other
+   *                     slots hold this many non-unit cards, draw from the unit cards only.
+   *                     Undefined = plain uniform draw (every non-capped level, all PvP).
+   */
+  constructor(private readonly prng: Prng, pool?: readonly CardDefinition[], private readonly maxNonUnits?: number) {
     this.pool = [...(pool && pool.length > 0 ? pool : CARD_DEFINITIONS)];
   }
 
@@ -31,9 +40,13 @@ export class UniformCardDrawPolicy implements ICardDrawPolicy {
     this.forced.push(card);
   }
 
-  draw(): CardDefinition {
+  draw(heldNonUnits = 0): CardDefinition {
     const f = this.forced.shift();
     if (f) return f;
+    if (this.maxNonUnits !== undefined && heldNonUnits >= this.maxNonUnits) {
+      const units = this.pool.filter((c) => c.cardType === CardType.Unit);
+      if (units.length > 0) return units[this.prng.nextInt(units.length)]!;
+    }
     const idx = this.prng.nextInt(this.pool.length);
     return this.pool[idx]!;
   }
@@ -134,6 +147,16 @@ export class Hand {
       }
     }
     return expired;
+  }
+
+  /** Non-unit cards (buildings / spells) in every slot except `exceptIndex`. */
+  countNonUnits(exceptIndex: number): number {
+    let n = 0;
+    for (let i = 0; i < HAND_SIZE; i++) {
+      const slot = this.slots[i];
+      if (i !== exceptIndex && slot && slot.card.cardType !== CardType.Unit) n++;
+    }
+    return n;
   }
 
   /** Convenience accessor — same card array shape as old API for AI compat. */

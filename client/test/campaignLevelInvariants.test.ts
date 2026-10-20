@@ -96,4 +96,13 @@ describe('campaign level invariants', () => {
       }
     }
   });
+
+  it('levels with a non-unit hand cap are marked as rev-4 content (ONBOARDING_DESIGN §18)', () => {
+    // The cap changes every draw; a pre-rev-4 judge replaying the clear would deal a different hand.
+    for (const lv of LEVELS) {
+      if (lv.maxNonUnitCardsInHand !== undefined) {
+        expect(levelContentRev(lv.id), `${lv.id} has a hand cap without a revision bump`).toBeGreaterThanOrEqual(4);
+      }
+    }
+  });
 });

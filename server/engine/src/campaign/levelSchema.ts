@@ -91,6 +91,12 @@ export function parseLevelDefinition(raw: unknown, ctx = 'level'): LevelDefiniti
     level.assistOnLoss = raw.assistOnLoss;
   }
 
+  if (raw.maxNonUnitCardsInHand !== undefined) {
+    const cap = int(raw.maxNonUnitCardsInHand, `${ctx}.maxNonUnitCardsInHand`);
+    if (cap < 0) fail(`${ctx}.maxNonUnitCardsInHand`, `must be >= 0, got ${cap}`);
+    level.maxNonUnitCardsInHand = cap;
+  }
+
   if (raw.levelSpells !== undefined) {
     if (!Array.isArray(raw.levelSpells)) fail(`${ctx}.levelSpells`, 'expected an array');
     level.levelSpells = (raw.levelSpells as unknown[]).map((s, i) => {

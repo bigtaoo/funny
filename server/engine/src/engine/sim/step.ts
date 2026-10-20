@@ -163,7 +163,7 @@ function emitInitialEvents(ctx: EngineCtx): void {
     for (let i = slotIdx; i < HAND_SIZE; i++) {
       const stagger  = player.timerPrng.nextInt(CARD_REFRESH_INITIAL_OFFSET_MAX + 1);
       const duration = cardRefreshDuration(stagger);
-      const card     = player.drawPolicy.draw();
+      const card     = player.drawPolicy.draw(player.hand.countNonUnits(i));
       player.hand.drawIntoSlot(i, card, duration);
       state.pushEvent({
         type:                'card_drawn',
