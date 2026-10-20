@@ -1,4 +1,4 @@
-# 网页门户自测（itch.io / Newgrounds）
+# 网页门户自测（itch.io / Newgrounds / Y8）
 
 > 2026-10-17 立项。背景：CrazyGames Basic Launch 10-17 以 5/15 被拒（见 `CRAZYGAMES_LAUNCH.md`），
 > 被拒的游戏只能当新游戏重投。在把游戏打磨到「自己觉得能过」之前，先用免费门户拿小样本真玩家数据，
@@ -123,3 +123,61 @@ itch 建议页面放预告片 / 动图封面提高「进页 → 开玩」转化�
    首次运行先把 `frames.txt` 转成恒定 30 fps 的 `<recDir>/full.mp4`，再按段 `trim`/`concat` 硬切出 MP4（crf 18）和 GIF
    （裁掉两侧涂鸦边 `crop=880:698:200:0` → 630×500、10 fps、64 色、不抖动——纸纹上抖动是逐帧噪点，白占约 25% 体积）。
    本次（rec7）用的是 `"27.5-34.5,91.5-96,189-205.5" "192.5-206"` → MP4 28 s / 3.8 MB，GIF 13.5 s / 2.5 MB，两者都收在胜利结算页。
+
+## 8. Y8（y8.com）
+
+> 2026-10-20 立项。背景：itch 自然流量约 0，CrazyGames 10-17 被拒（D1 ≈ 0），Poki 未回复。
+> Y8 是自助式工作室后台：只强制接广告 SDK（不强制账号/云存档/排行榜），广告分成 50%，**禁止任何外链**，允许 AI 工具。
+> 目标：几百个真玩家的调参样本。
+
+### 8.1 构建形态
+
+- 独立 webpack TARGET `y8`：在 `isWebPortal` 名单里（离源、绝对后端地址、排除 Paddle/法务页、短 hash 版本号，与 itch 同规则），
+  但**不共用** portal 入口——用自己的 `src/entries/y8.ts` 与 `public/y8/index.html`（模板多一行 Y8 SDK 脚本
+  `https://cdn.y8.com/minimal-sdk/2-0/y8.min.js`）。
+- `Y8Platform`（`platform/y8/Y8Platform.ts`）继承 `PortalPlatform`（访客直进、免体力、无充值），只多出：
+  - 广告：插屏 `showMidgameAd` 与激励 `showRewardedAd` 走 `y8.sdk().showAd()`；
+  - 聊天：`watchChatDisabled` 直接回调 `true`（`ui/chatPolicy.ts` 的总开关，聊天入口全部隐藏）；
+  - 外链：`platform/externalLink.ts` 的 `canOpenExternalLinks()` 对 `y8`（以及 `wechat`）返回 false，
+    `openExternalUrl` 直接不动作；入口告知条、同意弹窗、进入门、登录页条款、设置页法务链接都不画链接。
+- 不接 Y8 账号、云存档、排行榜：`autoLogin: false`，游戏仍走自家匿名访客账号。
+- App ID / Game ID 在 Y8 后台建草稿后才有，构建时从环境变量烤入：
+  `NW_Y8_APP_ID`、`NW_Y8_GAME_ID` → `globalThis.__NW_Y8_APP_ID__` / `__NW_Y8_GAME_ID__`。
+  **`NW_Y8_GAME_ID` 没设就不初始化 SDK，所有广告调用直接空转（插屏立刻返回、激励入口不出现）**——本地开发和无 ID 的包都照常能玩。
+- SDK 初始化：监听 `y8sdk.ready`（`once`），脚本若已先到则调 `y8.emitReadyEvent()` 补发；加载页最多等 5 s，
+  SDK 加载失败（广告拦截、离线）不挡开局，之后才到的 ready 事件照样初始化。
+
+### 8.2 广告位（按 Y8 规则）
+
+Y8 规则要点（官方 SDK 文档，2026-10-20 读过）：
+- 只能由 Y8 SDK 出广告；前贴片（preroll）由平台自己放，**游戏不要再请求**。
+- 单人游戏的插屏必须由玩家点按钮触发（Play / Next / Retry / Continue），**不允许死亡或通关后自动弹**；
+  多人游戏可在自然断点自动弹，但要有短延迟。
+- 激励广告必须可选、由玩家主动点。奖励只在 `adViewed` 回调里发。
+- 插屏频控约 180 s；`breakStatus` 为 `frequencyCapped` / `noAdPreloaded` / `notReady` 等都算正常空转。
+- 草稿与审核中的包自动出测试广告，不需要测试开关。
+
+落到我们这里：
+- **插屏**：`IPlatform.interstitialOnTap = true`。`goResult` 不再在结算页出现前自动调 `showMidgameAd`，
+  改为在玩家点「再来一局 / 继续」时先放插屏再跳转；自动续关（教程毕业的 `autoContinueSec`）和 `skipAd` 的场景不放。
+  CG / 其它平台行为不变。
+- **激励**：复用商店「Ads」页签（`hasRewardedAd()` 为真时出现），看完走 `POST /ads/reward`（`platform: 'dev'`，与 CG 相同的无签名路径）。
+  体力激励广告不需要：门户包本来免 PvE 体力。
+- 播放期间：`beforeAd` 时静音（`setAudioSuspended`），`afterAd` 时恢复；被跳过的广告两者都不回调，所以调用前不预先静音。
+  插屏 8 s 内没开播（没触发 `beforeAd`）就放行；开播后与激励一样上限 90 s，超时按「没看完」处理。
+
+### 8.3 服务端
+
+- `y8` 并入 `WEB_PORTAL_PLATFORMS`（`server/shared/src/webPortals.ts`）→ 自动进 `SIGNUP_PLATFORMS`、`FLAG_PLATFORMS`、
+  analyticsvc `BOOT_PLATFORMS`、PvE 免体力名单；OpenAPI 的 platform 枚举同步加 `y8` 并重新生成。
+- 跨源：metaserver 的 CORS 是 `origin: true`，其余服务回 `access-control-allow-origin: *`，网关 `/gw` 与对局 `/ws` 的
+  WebSocket 不校验 Origin——Y8 iframe 域名不需要单独放行。
+- 同 §3：**先部署服务端（analyticsvc + metaserver + admin），再上传 Y8 包**，否则数据落 `unknown`。
+
+### 8.4 打包与上传
+
+1. Y8 后台建游戏草稿，拿到 App ID 与 Game ID。
+2. `client/` 下：`NW_Y8_APP_ID=<appId> NW_Y8_GAME_ID=<gameId> npm run build:y8`。
+3. 用 Python `zipfile` 把 `dist/` 打成 zip（正斜杠路径，见 §4），放 `portal-uploads/`。
+4. 后台上传 zip，在 Y8 预览里点开确认：能开局、打完一局点「再来一局」会出测试插屏、商店 Ads 页签能看激励。
+5. 账号、上传、提交审核全部由用户本人点。后台待填清单见 `portal-uploads/Y8_CHECKLIST.md`（不入库）。
