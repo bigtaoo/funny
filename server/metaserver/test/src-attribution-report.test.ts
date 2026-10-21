@@ -60,12 +60,31 @@ describe('srcAttributionReport', () => {
     expect(rts).toMatchObject({
       players: 3, objected: 2, d1Eligible: 2, d1: 1, returned: 2, sessions: 3, playersWithSession: 2,
       medianSessionMin: 5, meanSessionMin: 1020 / 3 / 60, furthestMedian: 'ch1_lv2', furthestMax: 'ch1_lv5',
+      // c has no session: padded in as one 0-minute session → median of [0, 120, 300, 600] = 210 s.
+      consMedianSessionMin: 3.5,
     });
-    expect(rows.find((r: { key: string }) => r.key === 'platform:web')).toMatchObject({ players: 0, objected: 1 });
+    expect(rows.find((r: { key: string }) => r.key === 'platform:web'))
+      .toMatchObject({ players: 0, objected: 1, medianSessionMin: null, consMedianSessionMin: null });
+    // Nobody reached a recorded session: measured has nothing to say, the conservative median is 0.
+    expect(rows.find((r: { key: string }) => r.key === 'platform:itch'))
+      .toMatchObject({ players: 1, sessions: 0, medianSessionMin: null, consMedianSessionMin: 0 });
     expect(rows[0].key).toBe('reddit_rts');
     const table = formatTable(rows);
     expect(table).toContain('reddit_rts');
     expect(table).toContain('1/2');
+    expect(table).toContain('median min (cons.)');
+    expect(table).toContain('median min (measured)');
+  });
+
+  it('pads unmeasured players in, so early leavers pull the conservative median down', () => {
+    const acc = (id: string) =>
+      ({ id, deviceId: `dev-${id}`, key: 'reddit_td', createdAt: 0, d1: null, returned: false, tutorialDone: false, clearedCount: 0, ch1lv3: false, furthest: null });
+    // Two long sessions from the one player who reached the lobby; three players who never did.
+    const [r] = buildRows([acc('a'), acc('b'), acc('c'), acc('d')], {}, [
+      { accountId: 'a', durationSec: 900 }, { accountId: 'a', durationSec: 1200 },
+    ]);
+    expect(r.medianSessionMin).toBe(17.5);
+    expect(r.consMedianSessionMin).toBe(0);
   });
 
   it('median handles even and empty inputs', () => {
