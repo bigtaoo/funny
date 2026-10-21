@@ -1,4 +1,4 @@
-# 网页门户自测（itch.io / Newgrounds）
+# 网页门户自测（itch.io / Newgrounds / Y8）
 
 > 2026-10-17 立项。背景：CrazyGames Basic Launch 10-17 以 5/15 被拒（见 `CRAZYGAMES_LAUNCH.md`），
 > 被拒的游戏只能当新游戏重投。在把游戏打磨到「自己觉得能过」之前，先用免费门户拿小样本真玩家数据，
@@ -19,7 +19,7 @@
 
 和 CrazyGames 构建同一形态：**访客直进、无登录页、无付费、无广告**，只是不带任何门户 SDK。
 
-- 两个 webpack TARGET：`itch`、`newgrounds`（2026-10-20 起多一个自家域名的 `site`，见 §8）。共用 `src/entries/portal.ts` 与 `public/portal/index.html`；
+- 两个 webpack TARGET：`itch`、`newgrounds`（2026-10-20 起多一个自家域名的 `site`，见 §8，以及带广告 SDK 的 `y8`，见 §10）。前三个共用 `src/entries/portal.ts` 与 `public/portal/index.html`；
   TARGET 的值本身就是渠道名，打进 `globalThis.TARGET`，所以分析与服务端按渠道分开计数。
 - 离源（off-origin）：包跑在门户自己的域名（`html.itch.zone`、`uploads.ungrounded.net`）下，
   生产构建烤入绝对后端地址（`https://api.gamestao.com`），和 CG 一样排除 Paddle 与五个网页付费/法务页面。
@@ -139,3 +139,142 @@ itch 建议页面放预告片 / 动图封面提高「进页 → 开玩」转化�
   `build:site` 和 `build:web` 写同一个 `client/dist`，部署前别混着跑。
 - 链接：`https://play.gamestao.com/?src=<slug>`，各渠道的 slug 见 CORE_LOOP_VALIDATION §3.2。`utm_source` 等价于 `src`。
 - 看数据：`boots_daily` / `funnel_anon_daily` 用 `platform = site`；按来源的 D1 / 会话时长用 `server/scripts/srcAttributionReport.mjs`。
+
+## 9. 候选门户调研 2026-10
+
+> 2026-10-20 调研，只读官方开发者文档 / 条款（每格的依据见 §9.4 链接），**没注册、没提交任何东西**。
+> 要解决的问题：itch 每天约 0 次游玩、NG 已删、CG 只能当新游戏重投，需要**每天几百个陌生玩家**，
+> 好让每次首局改动 1–2 天内就能对照 §1 自测线。收入不是目标。
+> 「文档」= 官方页面原话；「传闻」= 第三方帖子 / 估算，只当量级参考。
+
+### 9.1 我们这款游戏在门户眼里的几个硬点
+
+- 包体：CG 那次 388 个文件 / 21.2 MB（`CRAZYGAMES_LAUNCH.md`），比多数门户的建议值大。
+- 联网：访客静默建号、云存档、PvP 匹配都走 `https://api.gamestao.com`（HTTPS + WSS）。离线 PvE 能玩，但漏斗和留存数据也走这个域名。
+- 账号：没有登录页，后台静默建设备号——有的门户把这算成「账号系统 / 收集玩家数据」。
+- 社交：家族 / 宗门 / 世界聊天。已有总开关 `ui/chatPolicy.ts`（`IPlatform.watchChatDisabled` → `setChatDisabled`），门户构建可以直接关。
+- 美术：卡牌 / 角色 / 图标是 AI 生成再手改，每家都要按它的规则披露。
+- 外链：只有 Terms / Privacy 两个链接（`ConsentDialog.legalUrl`），全部经 `platform/externalLink.ts` 的 `openExternalUrl` 一个出口。
+
+### 9.2 对比表
+
+| 门户 | 现在收不收 / 怎么审 | AI 美术 | SDK 与技术限制（对我们） | 独占 / 冲突 | 开发者能看的数据 | 新游戏流量证据 |
+|---|---|---|---|---|---|---|
+| **Poki** | 收，策展制：先填申请表（可给已发布的 itch 链接）。进了 P4D 后有**玩家适配测试**：500 个真实 Poki 玩家、约 5 小时出结果、免费、每天最多 2 次；正式上线另走 1–2 周审 + 2–3 个月 | 允许；建议披露，可能被要求说明工具与流程；纯 AI 拼凑有 IP 顾虑 | PokiSDK 必接（`gameplayStart/Stop`、`commercialBreak`）；建议首包 ≤ 5 MB、总量 ≤ 8 MB（我们 21 MB）；外部请求默认全拦，`api.gamestao.com` 要在 CSP 里申请放行，自建游戏服「审过就行」；**禁聊天**、禁 IAP、禁第三方统计；外链走 `openExternalLink`；用户名要脏词过滤 | 正式发行的首选合约是 **5 年网页独占**（和 itch / CG 冲突）；另有给已在别处上线游戏的非独占买断。文档没说「只做测试」有没有义务 | 会话录像、适配测试的游玩时长分布、网页适配测试的 CTR / 停留 / 开玩转化；**没有留存** | 没有新游戏的数字；适配测试本身就保证 500 人 / 次 |
+| **Y8** | 收，自助上传（要先建 studio），发布前人工审；被拒后再交有 6 小时–5 天冷却；审核时长未公布 | 允许（要有版权、质量过关）；「批量生成」的游戏可能被拒；没写要不要披露 | 门户里列的 SDK 步骤必做（公开页没列全）；Y8 账号可选，**允许匿名玩**，自有服务器有后端 token 校验接口；禁外链、禁非授权广告；包体、WebSocket 未写 | **非独占**，别处已发布的可以上 | track.y8.com 的游玩次数和自定义事件，延迟约 2 小时；没有留存 | 传闻：2022-02 有开发者 3 天 1.5 万次游玩（论坛帖）；官方宣称月活 3000 万+ |
+| **Yandex Games** | 收，审核队列 3–5 个工作日（文档写「目前临时延长」）；被拒后等待时间翻倍，最长 16 天；**要先签协议**，外国法人可直签，外国个人文档没写清 | **明确允许预生成的 AI 素材**，不用披露 | SDK 必接（`LoadingAPI.ready`、`GameplayAPI.start/stop`）；**必须开变现**（广告或内购），不能无广告；**解压后 ≤ 100 MB**；**`wss` 默认允许**，外部域名要在 CSP 页逐个申请；断线要有错误提示和重试按钮；要求访客能玩且进度能存，登录只能用 Yandex ID（静默访客号看起来符合）；禁外链；进 Popular 要有俄语 + 英语 | 无独占（只要求在 Yandex 目录内不重复） | **玩家数、时长、按国家 / 设备的 D1/D3/D7/D14 留存**，可接 Yandex Metrica | 文档：新游戏进「New」一周，由推荐算法给量（New 占量不到 30%，主要靠推荐），之后按时长 / 回访涨跌；平台 2025 年月活 5000 万。没有单款游戏的数字。受众以俄语区为主 |
+| **Kongregate** | **2026 年重新开放**（2020 年关停的说法已过时）：先申请成为开发者（「小团队，可能要等一阵」），再逐款审；要求英语 | 允许；要在描述里写 AI 声明，漏写是新人被拒的常见原因 | 包体上限 1 GB；HTML5 / iframe 都收；**「新游戏不允许账号系统」**，要认证得用它的 API（可发邮件申请例外）；禁外链、第三方广告、Kreds 以外的支付 | 未见独占要求 | 后台有总用户、参与度、**留存**、评分 | 「New」标 30 天；进 Top 要 ≥ 15 个评分且均分 ≥ 3.3。没有流量数字 |
+| **GameDistribution** | 收，自助上传后审，首轮「通常最多一周」 | 只要求披露 deepfake 类内容；普通 AI 美术没提，要能证明有版权 | SDK 必接，**前贴片 + 中插广告强制**；不许外部托管（「真·多人」除外，要联系）；**§7：「严禁从游戏里收集或存储任何数据」，登录要另签协议**；禁一切外链；默认语言必须英语 | 非独占；GD 上的版本要和别处最新版一致 | 收入报表；SDK 有统计，开发者能不能看到游玩次数 / 留存没查实 | 传闻：2022 年有人一个月收入 0.16 欧；能不能被分发站点选上，看参与度 |
+| **Playgama** | 收，自助上传后审（落地页写 24 小时，FAQ 写 3–5 个工作日，伙伴门户最长 2 周） | 不禁，不用披露；拒的是低质量；各伙伴门户另有规矩（YouTube Playables 不收主要靠 AI 的） | Bridge SDK 必接，**中插广告强制**，存档必须走 Bridge Storage；包 ≤ 300 MB（MSN < 50 MB，YouTube / TikTok 30 MB 且不许外部请求）；禁外部统计、禁注册外部服务；自建服务器要发邮件；WebSocket / 多人没写 | 非独占，分发到哪些伙伴逐个勾 | 文档写有时长、留存、收入报表 | 宣称 4.5 亿触达（同一页面一会儿说游玩次数一会儿说月活）；没有单款数字 |
+| **GamePix** | 收，自助：注册 → 接 SDK → 自测工具 → 提交；时长未公布 | 没提 | SDK 必接（`loaded()`、插屏 + 激励广告、`GamePix.localStorage`）；**「资源只能相对路径加载」「不要用其它外部资源」**，禁外链（包括隐私政策链接），禁第三方 SDK——照字面读，我们的后端过不了 | 非独占 | 收入 / RPM；游玩与留存没写 | 传闻：gamepix.com 自身约 57 万访问 / 月（Semrush 估算），量小 |
+| **GameMonetize** | 收，上传 zip → Verify → 申请激活，人工批；时长未公布 | 没提 | SDK 必接（横幅 + 暂停事件）；**允许外链**；包体 / 多人 / 服务器未写 | 非独占，但条款写「**提交后的游戏不能下架**」，所谓「发布规则」又没公开 | 宣称「实时统计」+ 收入；没提留存 | 传闻：2022 年有人一个月收入约 0.13 欧；两个页面自称的发布方数量互相矛盾 |
+| **Armor Games** | 策展：给 mygame@armorgames.com 发邮件，无时限 | **必须声明**是否用了生成式 AI、什么工具、用在哪 | 只收 HTML5；多人 / MMO 可 iframe 嵌入；包体、SDK、数据都没写 | 付费的「限时站点独占」是可选项 | 未写 | 第三方抓取：2018–2025 年 999 款中位数终身 4.3 万次游玩；年上新从 192 款降到 2025 上半年 35 款 |
+| **CoolMathGames** | 策展：Google 表单（建议给 itch 链接），「我们会尽快联系」 | 没写 | 去掉广告和外链、接它的简易 SDK；AI / 多人 / 外部服务器 / 登录都没写 | 明确允许同时在别的站发布 | 未写 | 无；受众是儿童和学校，聊天 + PvP + 自有账号多半是减分项（推断） |
+
+没深入调研的：**Lagged**（有 SDK、AdSense 五五分、宣称 2000 万玩家，审核与独占没写）；**AddictingGames**（开发者页 403，看上去只做赞助合作）；**Miniclip**（已转手游，不再收网页游戏）；
+**GamePush**（俄罗斯中间商，代投 Yandex / GD / GamePix / CG 等，抽 30–40%，审核约 1 个工作日）；**GameJolt** 没查。
+
+### 9.3 排序与建议
+
+**结论：先 Poki（拿测量工具），同时上 Y8（拿稳定的长尾流量）；Yandex 做第三选择，前提是用户先确认签约主体和合规。**
+
+1. **Poki 玩家适配测试**——最贴合「每次改动 1–2 天内拿到结果」：每次 500 个陌生玩家、几小时出结果、免费、可重复。
+   我们不需要 Poki 正式发行（那条路才有 5 年独占），只用测试环节。
+   - **主要风险**：① 进 P4D 是策展的，申请可能没回音或被拒；② `api.gamestao.com` 要过 CSP 白名单审核，不放行的话**联网功能和我们自己的漏斗 / 留存数据都发不出去**，只剩 Poki 的时长分布图；③ 21 MB 远超 5 / 8 MB 建议值，适配测试会不会因此卡住，文档没说；④ 只做测试、不签发行合约算不算违约，文档没写，申请时要问清。
+   - 第一步**不用写代码**：用 itch 链接填申请表，回音前先做 Y8。
+2. **Y8**——自助上传、非独占、AI 美术可以、允许匿名玩，最可能**最快真的上线**，而且不用等谁批准。（已接入，见 §10。）
+   它自己的数据弱（只有次数），但漏斗和留存本来就看我们自己的 `notebook_wars_analytics`。
+   - **主要风险**：必做的 SDK 步骤要建好游戏草稿才看得到（公开文档不全）；流量数字只有 2022 年的一条传闻。
+3. **Yandex Games**——文档上最好的一家：新游戏有推荐算法给的保底曝光、明确允许 `wss` 和预生成 AI 美术、自带 D1/D7 留存。
+   但必须**由用户先拍板**：要和俄罗斯公司签协议（外国个人能不能签没写清，欧盟制裁合规要自己核），必须开广告变现，受众以俄语区为主（进 Popular 要俄语，现在只有 en / de / zh）。
+4. **Kongregate**——2026 年刚重开，有 30 天「New」窗口，自带留存看板。但「新游戏不许有账号系统」直接撞上静默访客号，要先发邮件申请例外。
+5. 其余不建议现在投：**GameDistribution**（「不许存数据 / 不许登录」要另签协议）、**GamePix**（不许外部资源）、**GameMonetize**（不能下架、条款不透明、流量证据接近 0）、**Armor Games / CoolMath**（策展邮件、慢、受众不对）、**Playgama**（各伙伴门户的限制正好卡我们这种依赖后端的游戏，审核时长自相矛盾）。
+
+**接入工作量**（按现有 TARGET 机制，§2 / §3）。**不管接哪家，都要先改这几处**：
+- `client/src/platform/clientPlatform.ts` 的 `WEB_PORTAL_TARGETS`，加 `'y8'` / `'poki'`；
+- `server/shared/src/webPortals.ts` 的 `WEB_PORTAL_PLATFORMS`（会顺带进 `SIGNUP_PLATFORMS`、`FLAG_PLATFORMS`、analyticsvc `BOOT_PLATFORMS`、免体力名单）。**先部署服务端再上传包**，否则数据全记成 `unknown`；
+- `client/webpack.config.js` 的 `isWebPortal` 列表，以及 `client/package.json` 的 `build:<p>`。
+
+现在 `itch` / `newgrounds` 共用 `entries/portal.ts` + `public/portal/index.html`（webpack 里的 `sourceTarget = 'portal'`）。**要带 SDK 的门户得照 CG 的样子单独来一套**：
+- `src/entries/<p>.ts`；
+- `public/<p>/index.html`，在游戏包之前加载 SDK 的 `<script>`；
+- `platform/<p>/<P>Platform.ts`，继承 `PortalPlatform`，覆写已有的钩子：`onLoadingComplete`（`app.ts:278`）、`onGameplayStart/Stop`（`app/nav` 各处，CG 已接通）、`showMidgameAd`（`app/nav/result.ts:307`）。
+- 写法可以照抄 `CrazyGamesPlatform.ts`：SDK 初始化失败一律降级成无 SDK，广告要有超时。
+
+| 门户 | 额外工作 | 估算 |
+|---|---|---|
+| Y8 | 上面的公共改动 + 新 Platform：加载完成 / 开始 / 停止接到 Y8 SDK（具体 API 以门户里显示的为准）；`openExternalUrl` 在 Y8 构建里不显示 Terms / Privacy 链接，或换成门户允许的方式 | 0.5–1 天（不含审核） |
+| Poki | 公共改动 + `PokiPlatform`：`gameplayStart/Stop`、`commercialBreak` → `showMidgameAd`；`watchChatDisabled` 固定回调 `true`（关聊天）；`openExternalUrl` 走 `PokiSDK.openExternalLink`；改名入口要过脏词过滤（核一下现有过滤是否覆盖）；在 P4D 申请 CSP 放行 `api.gamestao.com`（REST + WSS）。包体：至少量一下首屏实际下载多少，超 5 MB 就要把首屏外的资源改成懒加载——这一项可能是几天的工作，**等 Poki 回音后再决定做不做** | 1–2 天 + 包体瘦身 |
+| Yandex | 公共改动 + `YandexPlatform`（`LoadingAPI.ready`、`GameplayAPI`、全屏广告）；断线错误提示 + 重试（核现有断线 UI 是否满足）；在 CSP 页申请 `api.gamestao.com`；俄语本地化（进 Popular 才需要） | 1–2 天 + 俄语 |
+
+### 9.4 依据（2026-10-20 读过的页面）
+
+- Poki：`developers.poki.com/guide/` 下的 `share`、`how-testing-works`、`player-fit-test`、`content-player-safety`、`web-engine`、`external-resources-policy`、`requirements-quality`、`revenue-deal-types`、`working-with-poki`。
+- Y8：`developer.y8.com/`、`docs.y8.com/best-practices/`、`docs.y8.com/sdk/intro/`、`docs.y8.com/sdk/analytics/`；传闻 `forum.y8.com/t/revenue-share/50785`。
+- Yandex Games：`yandex.com/dev/games/doc/en/` 下的 `concepts/requirements`（2026-10-09 版）、`concepts/moderation`、`console/add-new-game`、`concepts/ranking-and-featuring`、`concepts/analytics`；规模 `wnhub.io/news/other/item-49945`。
+- Kongregate：`blog.kongregate.com/hc/en-us/articles/` 下的 `44770578988429`（Welcome Back）、`44205164389005`（提交）、`44273865068557`（AI）、`44514810779661`（包体）、`45163064122381`（数据）、`46027037958285`（New / Top）。普通页面返回 403，是经 Zendesk API 读的。
+- GameDistribution：`static.gamedistribution.com/terms/developer.html`（2025-06-19 版）、`static.gamedistribution.com/developer/developers-guidelines.html`、GitHub `GameDistribution/GD-HTML5` wiki 的 F.A.Q.；传闻 `forum.defold.com/t/gamedistribution-html5-sdk-in-2020/66341?page=2`。
+- Playgama：`playgama.com/developers`；`wiki.playgama.com/playgama/` 下的 technical / other / platform-specific requirements、bridge-sdk/api、FAQ（general / moderation / submitting / payments-and-statistics）、articles/use-ai-right。
+- GamePix：`partners.gamepix.com/`、`/developers`、`/guidelines/submission`、`/sdk/doc/javascript`；流量估算 `semrush.com/website/gamepix.com/overview`。
+- GameMonetize：`gamemonetize.com/developers`、`/faq`、`/sdk`、`/termofuse.php`，GitHub `MonetizeGame/GameMonetize.com-SDK`。
+- Armor Games：`developers.armorgames.com/docs/introduction/overview/`；第三方抓取 `sublevelgames.com/blogs/2025-05-24-armor-games-game-data-analysis/`。
+- CoolMathGames：`developers.coolmathgames.com/`。
+- GamePush：`docs.gamepush.com/docs/distribution/`。Lagged：`lagged.dev/`。
+
+## 10. Y8（y8.com）
+
+> 2026-10-20 立项。背景：itch 自然流量约 0，CrazyGames 10-17 被拒（D1 ≈ 0），Poki 未回复。
+> Y8 是自助式工作室后台：只强制接广告 SDK（不强制账号/云存档/排行榜），广告分成 50%，**禁止任何外链**，允许 AI 工具。
+> 目标：几百个真玩家的调参样本。
+
+### 10.1 构建形态
+
+- 独立 webpack TARGET `y8`：在 `isWebPortal` 名单里（离源、绝对后端地址、排除 Paddle/法务页、短 hash 版本号，与 itch 同规则），
+  但**不共用** portal 入口——用自己的 `src/entries/y8.ts` 与 `public/y8/index.html`（模板多一行 Y8 SDK 脚本
+  `https://cdn.y8.com/minimal-sdk/2-0/y8.min.js`）。
+- `Y8Platform`（`platform/y8/Y8Platform.ts`）继承 `PortalPlatform`（访客直进、免体力、无充值），只多出：
+  - 广告：插屏 `showMidgameAd` 与激励 `showRewardedAd` 走 `y8.sdk().showAd()`；
+  - 聊天：`watchChatDisabled` 直接回调 `true`（`ui/chatPolicy.ts` 的总开关，聊天入口全部隐藏）；
+  - 外链：`platform/externalLink.ts` 的 `canOpenExternalLinks()` 对 `y8`（以及 `wechat`）返回 false，
+    `openExternalUrl` 直接不动作；入口告知条、同意弹窗、进入门、登录页条款、设置页法务链接都不画链接。
+- 不接 Y8 账号、云存档、排行榜：`autoLogin: false`，游戏仍走自家匿名访客账号。
+- App ID / Game ID 在 Y8 后台建草稿后才有，构建时从环境变量烤入：
+  `NW_Y8_APP_ID`、`NW_Y8_GAME_ID` → `globalThis.__NW_Y8_APP_ID__` / `__NW_Y8_GAME_ID__`。
+  **`NW_Y8_GAME_ID` 没设就不初始化 SDK，所有广告调用直接空转（插屏立刻返回、激励入口不出现）**——本地开发和无 ID 的包都照常能玩。
+- SDK 初始化：监听 `y8sdk.ready`（`once`），脚本若已先到则调 `y8.emitReadyEvent()` 补发；加载页最多等 5 s，
+  SDK 加载失败（广告拦截、离线）不挡开局，之后才到的 ready 事件照样初始化。
+
+### 10.2 广告位（按 Y8 规则）
+
+Y8 规则要点（官方 SDK 文档，2026-10-20 读过）：
+- 只能由 Y8 SDK 出广告；前贴片（preroll）由平台自己放，**游戏不要再请求**。
+- 单人游戏的插屏必须由玩家点按钮触发（Play / Next / Retry / Continue），**不允许死亡或通关后自动弹**；
+  多人游戏可在自然断点自动弹，但要有短延迟。
+- 激励广告必须可选、由玩家主动点。奖励只在 `adViewed` 回调里发。
+- 插屏频控约 180 s；`breakStatus` 为 `frequencyCapped` / `noAdPreloaded` / `notReady` 等都算正常空转。
+- 草稿与审核中的包自动出测试广告，不需要测试开关。
+
+落到我们这里：
+- **插屏**：`IPlatform.interstitialOnTap = true`。`goResult` 不再在结算页出现前自动调 `showMidgameAd`，
+  改为在玩家点「再来一局 / 继续」时先放插屏再跳转；自动续关（教程毕业的 `autoContinueSec`）和 `skipAd` 的场景不放。
+  CG / 其它平台行为不变。
+- **激励**：复用商店「Ads」页签（`hasRewardedAd()` 为真时出现），看完走 `POST /ads/reward`（`platform: 'dev'`，与 CG 相同的无签名路径）。
+  体力激励广告不需要：门户包本来免 PvE 体力。
+- 播放期间：`beforeAd` 时静音（`setAudioSuspended`），`afterAd` 时恢复；被跳过的广告两者都不回调，所以调用前不预先静音。
+  插屏 8 s 内没开播（没触发 `beforeAd`）就放行；开播后与激励一样上限 90 s，超时按「没看完」处理。
+
+### 10.3 服务端
+
+- `y8` 并入 `WEB_PORTAL_PLATFORMS`（`server/shared/src/webPortals.ts`）→ 自动进 `SIGNUP_PLATFORMS`、`FLAG_PLATFORMS`、
+  analyticsvc `BOOT_PLATFORMS`、PvE 免体力名单；OpenAPI 的 platform 枚举同步加 `y8` 并重新生成。
+- 跨源：metaserver 的 CORS 是 `origin: true`，其余服务回 `access-control-allow-origin: *`，网关 `/gw` 与对局 `/ws` 的
+  WebSocket 不校验 Origin——Y8 iframe 域名不需要单独放行。
+- 同 §3：**先部署服务端（analyticsvc + metaserver + admin），再上传 Y8 包**，否则数据落 `unknown`。
+
+### 10.4 打包与上传
+
+1. Y8 后台建游戏草稿，拿到 App ID 与 Game ID。
+2. `client/` 下：`NW_Y8_APP_ID=<appId> NW_Y8_GAME_ID=<gameId> npm run build:y8`。
+3. 用 Python `zipfile` 把 `dist/` 打成 zip（正斜杠路径，见 §4），放 `portal-uploads/`。
+4. 后台上传 zip，在 Y8 预览里点开确认：能开局、打完一局点「再来一局」会出测试插屏、商店 Ads 页签能看激励。
+5. 账号、上传、提交审核全部由用户本人点。后台待填清单见 `portal-uploads/Y8_CHECKLIST.md`（不入库）。

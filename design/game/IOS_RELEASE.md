@@ -816,7 +816,8 @@ OTA 管线**不需要 macOS runner**（无原生编译），`ubuntu-latest` 即�
       幂等种子脚本 `server/scripts/seedAppReviewAccounts.mjs`（好友、私聊、家族 + 公告 + 群聊、宗门 + 群聊、世界聊天、邮件），
       Notes 加 `DEMO ACCOUNTS` 段，见 `store-assets-checklist.md §1.2b`「第二审核账号 + 社交数据种子」。
       顺手修了截图里看到的 Sect 页底栏少了 Sect 自己那格（`socialTabRail.ts`，SOCIAL_DESIGN.md 已记）。
-      review2 与主号同口令，脚本首跑自动注册。**2026-10-18 数据已灌完**；待办：改 ASC Notes → 回复 Apple → 用 build 19 重新提交（10-21 前提交，否则先重跑脚本）
+      review2 与主号同口令，脚本首跑自动注册。**2026-10-18 数据已灌完、Notes 已改、build 19 已重新提交（不换包），等审核**。聊天/邮件 TTL 同日起统一 30 天（PR #187），种子数据约 11-17 过期，审核拖过那天就先重跑脚本。
+      重新提交的坑：被拒版本保存 Notes 后「Resubmit to App Review」仍是灰的——要先到版本页点 **Update Review** 把 Rejected 版本放回提交，再回提交页 Resubmit；Resubmit 后旧消息线程关闭、没有回复入口，所以要对审核员说的话一律写进 Notes
 
 - [x] Apple Developer：建 App ID（勾 IAP）+ ASC App 记录
 - [x] 生成 Distribution 证书 `.p12` / App Store 描述文件 / ASC API Key `.p8`

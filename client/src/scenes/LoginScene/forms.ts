@@ -13,7 +13,7 @@ import { FS, snapFont } from '../../render/fontScale';
 import { MIN_PASSWORD_LEN, MIN_LOGIN_ID_LEN, type LoginSceneCallbacks, type Field, type View } from './types';
 import type { Hit } from '../../ui/hits';
 import { legalUrl } from '../../ui/dialogs/ConsentDialog';
-import { openExternalUrl } from '../../platform/externalLink';
+import { canOpenExternalLinks, openExternalUrl } from '../../platform/externalLink';
 
 /** Quick tap-grow-then-fire press animation, shared by every button this scene draws.
  *  PRESS_DUR is also read by LoginScene.update() to know when to fire the deferred action. */
@@ -98,6 +98,12 @@ function drawTermsNotice(host: FormHost, minY: number): void {
   const note = txt(t('auth.termsNotice'), FS.label, C.mid, false, w - 2 * (marginLineX(w) + Math.round(w * 0.01)));
   note.style.align = 'center';
   note.anchor.set(0.5, 0);
+  // The notice stays; the link is left out where the build may not link out (Y8, canOpenExternalLinks).
+  if (!canOpenExternalLinks()) {
+    note.x = w / 2; note.y = Math.max(Math.round(minY + h * 0.015), Math.round(h * 0.985 - note.height));
+    host.container.addChild(note);
+    return;
+  }
   const link = txt(t('consent.terms'), FS.label, C.accent, true);
   link.anchor.set(0.5, 0);
   const gap = Math.round(h * 0.006);

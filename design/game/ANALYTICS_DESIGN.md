@@ -487,7 +487,7 @@ metaserver → admin → ops「Server retention」卡上加了平台选择。**1
 
 **报表**：`server/scripts/srcAttributionReport.mjs`，两段跑（每个服务的 Mongo 账号只能读自己的库）：
 1. metaserver 容器里 `accounts` 段：按注册日期挑新号（排除机器人、拒绝同意者、已删除；`--exclude` 排除自己的测试号），每号记 `src`（没有时记 `platform:<signupPlatform>`）、D1、是否回来过、最远通关。
-2. analyticsvc 容器里 `sessions` 段：读第 1 段的 JSON，按 `user_id` 连 `sessions`，补会话时长中位数 / 均值，打印每个来源一行。
+2. analyticsvc 容器里 `sessions` 段：读第 1 段的 JSON，按 `user_id`（再按 `device_id`）连 `sessions`，补会话时长中位数 / 均值，打印每个来源一行。中位数出两个：`measured` 只算有会话的人；`cons.` 把每个没有任何会话的玩家按一条 0 分钟会话并入（同意 / 告知条在大厅才出现，没走到大厅的人没有会话），CORE_LOOP_VALIDATION §2 用后者判定。
 
 命令与列含义见脚本文件头；部署顺序：analyticsvc + metaserver 先上，再部署 `site` 包。
 
