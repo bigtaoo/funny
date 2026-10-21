@@ -114,6 +114,13 @@ const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : nu
 /**
  * Per-key rows. `objected` maps key → objector count; `sessions` is the analytics sessions with a
  * duration, each already attributed to an account id.
+ *
+ * Two session medians. `medianSessionMin` covers only the sessions analytics recorded, and a session is
+ * only recorded once the player has met the consent / notice strip, which on the web builds sits in the
+ * lobby: whoever leaves during the tutorial or ch1_lv1 has no session at all, so that median leans high.
+ * `consMedianSessionMin` adds one 0-minute session for every eligible player without any session, and
+ * is the one the decision rule reads (CORE_LOOP_VALIDATION §2). Objectors are not players here, so they
+ * are not padded in.
  */
 export function buildRows(accounts, objected, sessions) {
   const byKey = new Map();
@@ -148,6 +155,9 @@ export function buildRows(accounts, objected, sessions) {
       sessions: r.durations.length,
       playersWithSession: r.playersWithSession.size,
       medianSessionMin: r.durations.length ? median(r.durations) / 60 : null,
+      consMedianSessionMin: r.accounts.length
+        ? median([...r.durations, ...Array(r.accounts.length - r.playersWithSession.size).fill(0)]) / 60
+        : null,
       meanSessionMin: r.durations.length ? mean(r.durations) / 60 : null,
     };
   }).sort((a, b) => b.players - a.players || a.key.localeCompare(b.key));
@@ -158,10 +168,10 @@ const num = (v, digits = 1) => (v === null || v === undefined ? '-' : Number(v).
 
 export function formatTable(rows) {
   const header = ['src', 'players', 'objected', 'D1 (n/closed)', 'D1%', 'any-return%', 'sessions (players)',
-    'median min', 'mean min', 'tutorial%', 'ch1_lv3%', 'median cleared', 'furthest median', 'furthest max'];
+    'median min (cons.)', 'median min (measured)', 'mean min', 'tutorial%', 'ch1_lv3%', 'median cleared', 'furthest median', 'furthest max'];
   const body = rows.map((r) => [
     r.key, String(r.players), String(r.objected), `${r.d1}/${r.d1Eligible}`, pct(r.d1, r.d1Eligible),
-    pct(r.returned, r.players), `${r.sessions} (${r.playersWithSession})`, num(r.medianSessionMin), num(r.meanSessionMin),
+    pct(r.returned, r.players), `${r.sessions} (${r.playersWithSession})`, num(r.consMedianSessionMin), num(r.medianSessionMin), num(r.meanSessionMin),
     pct(r.tutorialDone, r.players), pct(r.ch1lv3, r.players), num(r.medianCleared, 1), r.furthestMedian ?? '-', r.furthestMax ?? '-',
   ]);
   const widths = header.map((h, i) => Math.max(h.length, ...body.map((b) => b[i].length)));
@@ -260,7 +270,8 @@ async function runSessions() {
   const rows = buildRows(accounts, meta.objected, sessions);
   const day = (t) => new Date(t).toISOString().slice(0, 10);
   process.stdout.write(`Signups ${day(meta.from)} .. ${day(meta.to)} (UTC), generated ${new Date(meta.generatedAt).toISOString()}\n`);
-  process.stdout.write('Decision rule (CORE_LOOP_VALIDATION §2): D1 >= 10% and median session >= 8 min at n >= 30.\n\n');
+  process.stdout.write('Decision rule (CORE_LOOP_VALIDATION §2): D1 >= 10% and median min (cons.) >= 8 at n >= 30.\n'
+    + 'median min (cons.) counts every player without a recorded session as one 0-minute session; (measured) is sessions only.\n\n');
   process.stdout.write(formatTable(rows) + '\n');
 }
 
