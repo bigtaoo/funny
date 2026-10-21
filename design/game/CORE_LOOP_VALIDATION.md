@@ -1,6 +1,6 @@
 # 核心玩法验证：塔防/策略玩家留存实验
 
-> 状态：**进行中**（2026-10-20 立项，用户拍板）· 权威：本文（CrazyGames Basic Launch 被拒之后「项目继续还是止损」的判定实验）· 相关：[`CRAZYGAMES_LAUNCH.md`](CRAZYGAMES_LAUNCH.md)（被拒经过）、[`RETENTION_LAUNCH_PLAN.md`](RETENTION_LAUNCH_PLAN.md)（门户留存计划，已被本文接替）、[`ONBOARDING_DESIGN.md`](ONBOARDING_DESIGN.md)、[`WEB_PORTALS.md`](WEB_PORTALS.md)（自测门槛 §1）
+> 状态：**冻结，实验未开始**（2026-10-20 立项；2026-10-21 招募渠道走不通，用户决定项目整体冻结，原因见 §5）· 权威：本文（CrazyGames Basic Launch 被拒之后「项目继续还是止损」的判定实验）· 相关：[`CRAZYGAMES_LAUNCH.md`](CRAZYGAMES_LAUNCH.md)（被拒经过）、[`RETENTION_LAUNCH_PLAN.md`](RETENTION_LAUNCH_PLAN.md)（门户留存计划，已被本文接替）、[`ONBOARDING_DESIGN.md`](ONBOARDING_DESIGN.md)、[`WEB_PORTALS.md`](WEB_PORTALS.md)（自测门槛 §1）
 
 ## 1. 为什么做这个实验
 
@@ -67,6 +67,8 @@ CrazyGames 2026-10-09..10-17 约 1,700 个真人新号（数据 2026-10-20 拉�
 
 ## 4. 冻结清单（实验期间不做）
 
+2026-10-21 起项目整体冻结（§5.1），本清单照样适用：线上服务继续跑，只修线上 bug。
+
 - 养成、SLG、社交、付费等后期系统：只修线上 bug，不加功能。
 - 敌方红墨重绘（约 3–3.5 人天）、换手写字体。
 - 新门户接入（Y8 分支已经做好，暂不合并、不上线）。
@@ -75,4 +77,32 @@ CrazyGames 2026-10-09..10-17 约 1,700 个真人新号（数据 2026-10-20 拉�
 
 ## 5. 结果
 
-（实验结束后填：各来源 n、D1、会话时长中位数、判定结论。）
+### 5.1 2026-10-21：没开始就冻结
+
+一篇招募帖都没发出去，§2 的 3 周时间盒没有起算，所以这不是「止损」判定，判定线原样保留。
+
+**为什么发不出去**
+
+- **Reddit**：用户的 Reddit 账号已被全站封禁（未登录可见「This account has been banned」）。
+  - 账号有 5 年，只有 1 karma、0 次发言。约 10-18 在 r/playgamabridge 的一帖被 Reddit 官方以内容政策删除，r/towerdefense 的 Modmail 也报「You can't message that user」。
+  - 不开新号：那属于规避封禁。唯一正当的路是官方申诉（`reddit.com/appeal`）。
+  - 被删的那帖是什么、账号是否被盗，用户还没核实（站内信 / 邮件 / 数据导出可查）。
+  - 另外，Claude 侧的两个浏览器（Chrome 扩展、内置浏览器）都禁止打开 reddit.com，读版规和发帖都只能用户本人来。
+- **itch 论坛 Release Announcements**：用户 2026-10-19 已为本作发过一帖（链接 itch 页面，不带 `src`），再开新帖会撞「过度自荐」条款。
+- **Discord**：还没找到合适的服务器。
+
+**冻结时的数据**（2026-10-16..10-21 注册，`srcAttributionReport.mjs` 保守口径）
+
+| 来源 | 玩家 | D1 | 会话中位数（保守 / 只算有会话） | 通过 ch1_lv3 |
+|---|---|---|---|---|
+| `platform:crazygames` | 338 | 0/338 | 0 / 2.5 分钟 | 12% |
+| `platform:newgrounds` | 43 | 0/43 | 0 / 1.3 分钟 | 2% |
+| `platform:itch`（含 10-19 论坛帖） | 15 | 0/15 | 0 / 4.4 分钟 | 27% |
+
+门户与 itch 上「随便点开」的玩家已经测够了，D1 为 0；「主动找塔防/策略的人会不会回来」仍然没有答案。
+
+**以后要重启**
+
+- 先解决招募渠道：Reddit 申诉成功、找到允许自荐的塔防/策略 Discord 或论坛，或者改用小额定向买量。
+- 若改用买量，要先在 §2 改样本定义（「被广告吸引来的」不等于「主动从社区找来的」），再发第一条。
+- 3 周时间盒从第一条招募发出时起算。站点构建、来源归因和报表都已上线，不用再改代码；草稿在 `portal-uploads/RECRUIT_TD_PLAYERS.md`。
