@@ -60,7 +60,7 @@ function adPlatform(onTap: boolean) {
   return { platform, calls, finish: () => finish() };
 }
 
-const stats = [zeroStats(0), zeroStats(1)];
+const stats: [PlayerStats, PlayerStats] = [zeroStats(0), zeroStats(1)];
 
 describe('nav/result — interstitialOnTap', () => {
   it('default platforms: the ad runs before the result screen, the tap goes straight on', async () => {

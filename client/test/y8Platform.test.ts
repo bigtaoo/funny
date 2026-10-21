@@ -114,7 +114,7 @@ describe('Y8Platform', () => {
     brk!.afterAd!();
     brk!.adBreakDone!({ breakStatus: 'viewed' });
     await ad;
-    expect(suspended.at(-1)).toBe(false);
+    expect(suspended[suspended.length - 1]).toBe(false);
   });
 
   it('interstitial: a break that never starts resolves on its own timeout', async () => {
@@ -150,7 +150,7 @@ describe('Y8Platform', () => {
     const capped = p.showRewardedAd('acc');
     brk!.adBreakDone!({ breakStatus: 'frequencyCapped' });
     expect(await capped).toBeNull();
-    expect(suspended.at(-1)).toBe(false);
+    expect(suspended[suspended.length - 1]).toBe(false);
   });
 
   it('rewarded: a rejected showAd promise is "no reward", not a hang', async () => {
