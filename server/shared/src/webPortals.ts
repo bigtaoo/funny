@@ -6,7 +6,7 @@
  * `site` is the same guest build hosted on our own domain (play.gamestao.com, WEB_PORTALS.md §8): the
  * landing page for recruiting links, which carry a `?src=` tag that an itch iframe could not receive.
  */
-export const WEB_PORTAL_PLATFORMS = ['itch', 'newgrounds', 'site'] as const;
+export const WEB_PORTAL_PLATFORMS = ['itch', 'newgrounds', 'site', 'y8'] as const;
 
 /**
  * Recruiting-link tag (`?src=` / `utm_source`, ANALYTICS_DESIGN §3.6j): a short lowercase slug naming the

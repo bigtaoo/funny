@@ -1,5 +1,5 @@
 /**
- * webPortalBuild.test.ts — the self-test web-portal targets `itch` and `newgrounds`
+ * webPortalBuild.test.ts — the self-test web-portal targets `itch`, `newgrounds` and `y8`
  * (design/game/WEB_PORTALS.md).
  *
  * Both are hosted on the portal's own domain like the CrazyGames build, so they must carry the same
@@ -19,7 +19,7 @@ const configFactory = requireJs('../webpack.config.js') as ConfigFactory;
 
 const BAKED_ENVS = [
   'NW_API_BASE', 'NW_GATEWAY_WS', 'NW_WORLD_BASE', 'NW_SOCIAL_BASE', 'NW_AUCTION_BASE',
-  'NW_ASSET_CDN', 'NW_BUILD_VERSION',
+  'NW_ASSET_CDN', 'NW_BUILD_VERSION', 'NW_Y8_APP_ID', 'NW_Y8_GAME_ID',
 ];
 
 function config(target: string, mode: string): ReturnType<ConfigFactory> {
@@ -41,12 +41,16 @@ function defines(cfg: ReturnType<ConfigFactory>): Record<string, string> {
   return Object.fromEntries(Object.entries(d.definitions).map(([k, v]) => [k, JSON.parse(v) as string]));
 }
 
-describe.each(['itch', 'newgrounds', 'site'])('the %s portal build', (target) => {
-  it('shares the portal entry and template, but keeps its own TARGET', () => {
+describe.each([
+  ['itch', 'portal'], ['newgrounds', 'portal'], ['site', 'portal'],
+  // Y8 loads its ads SDK from its own template, so it has its own entry too (WEB_PORTALS.md §10).
+  ['y8', 'y8'],
+])('the %s portal build', (target, source) => {
+  it('uses its entry and template, and keeps its own TARGET', () => {
     const cfg = config(target, 'production');
-    expect(cfg.entry).toBe('./src/entries/portal.ts');
+    expect(cfg.entry).toBe(`./src/entries/${source}.ts`);
     const html = plugin(cfg, 'HtmlWebpackPlugin') as unknown as { userOptions: { template: string; platform: string } };
-    expect(html.userOptions.template).toBe('./public/portal/index.html');
+    expect(html.userOptions.template).toBe(`./public/${source}/index.html`);
     // The pre-bundle open tick's `p=` — the analytics channel name.
     expect(html.userOptions.platform).toBe(target);
     expect(defines(cfg)['globalThis.TARGET']).toBe(target);
@@ -74,12 +78,28 @@ describe.each(['itch', 'newgrounds', 'site'])('the %s portal build', (target) =>
   });
 });
 
+describe('the y8 build ids', () => {
+  it('are baked from NW_Y8_APP_ID / NW_Y8_GAME_ID, and empty without them', () => {
+    expect(defines(config('y8', 'production'))['globalThis.__NW_Y8_GAME_ID__']).toBe('');
+    process.env.NW_Y8_APP_ID = 'app1';
+    process.env.NW_Y8_GAME_ID = 'game1';
+    try {
+      const d = defines(configFactory({ TARGET: 'y8' }, { mode: 'production' }));
+      expect(d['globalThis.__NW_Y8_APP_ID__']).toBe('app1');
+      expect(d['globalThis.__NW_Y8_GAME_ID__']).toBe('game1');
+    } finally {
+      delete process.env.NW_Y8_APP_ID;
+      delete process.env.NW_Y8_GAME_ID;
+    }
+  });
+});
+
 describe('clientPlatformName() / isPortalBuild()', () => {
   const g = globalThis as { TARGET?: string };
   afterEach(() => { delete g.TARGET; vi.resetModules(); });
 
   it.each([
-    ['itch', 'itch', true], ['newgrounds', 'newgrounds', true], ['site', 'site', true], ['crazygames', 'crazygames', true],
+    ['itch', 'itch', true], ['newgrounds', 'newgrounds', true], ['site', 'site', true], ['y8', 'y8', true], ['crazygames', 'crazygames', true],
     ['wechat', 'wechat', false], ['web', 'web', false], ['mobile', 'web', false], ['bogus', 'web', false],
   ])('TARGET=%s reports %s (portal: %s)', async (target, name, portal) => {
     g.TARGET = target;

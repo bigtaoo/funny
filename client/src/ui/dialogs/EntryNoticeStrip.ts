@@ -25,7 +25,7 @@ import { snapFont } from '../../render/fontScale';
 import type { Hit } from '../hits';
 import type { Rect } from '../../layout/ILayout';
 import { legalUrl } from './ConsentDialog';
-import { openExternalUrl } from '../../platform/externalLink';
+import { canOpenExternalLinks, openExternalUrl } from '../../platform/externalLink';
 import { UI_FONT_FAMILY } from '../../render/theme';
 
 /** What the strip says and asks. Built by the app core (`offerEntryNotice`). */
@@ -98,12 +98,13 @@ export function buildEntryNoticeStrip(
   // Links: the same two pages, same URLs and the same opener as the entry gate's links (legalUrl
   // already resolves to the absolute site URL on the portal build, where a root-relative path 404s).
   const linkFs = Math.max(14, snapFont(Math.round(fs * 0.92)));
-  const links = [
+  // None on a build that may not link out (Y8, see canOpenExternalLinks): the strip is then text + buttons.
+  const links = (canOpenExternalLinks() ? [
     { label: '· ' + t('consent.privacyPolicy'), url: legalUrl('/privacy') },
     { label: '· ' + t('consent.terms'), url: legalUrl('/terms') },
-  ].map((l) => ({ ...l, node: txt(l.label, linkFs, C.accent, true) }));
+  ] : []).map((l) => ({ ...l, node: txt(l.label, linkFs, C.accent, true) }));
   const linkGap = Math.round(fs * 0.9);
-  const linksW = links.reduce((s, l) => s + l.node.width, 0) + linkGap * (links.length - 1);
+  const linksW = links.length ? links.reduce((s, l) => s + l.node.width, 0) + linkGap * (links.length - 1) : 0;
 
   // Buttons: Allow / No thanks, or a lone OK.
   const btnH = Math.round(fs * 2.1);
@@ -118,7 +119,7 @@ export function buildEntryNoticeStrip(
   const buttonsW = btnW * buttons.length + btnGap * (buttons.length - 1);
 
   // One row for links + buttons when they fit side by side, else links above buttons.
-  const oneRow = linksW + buttonsW + linkGap <= innerW;
+  const oneRow = links.length === 0 || linksW + buttonsW + linkGap <= innerW;
   const linksRowH = Math.round(linkFs * 1.4);
   const bodyH = Math.ceil(body.height);
   const actionsH = oneRow ? Math.max(btnH, linksRowH) : linksRowH + lineGap + btnH;

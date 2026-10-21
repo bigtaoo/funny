@@ -196,6 +196,14 @@ export interface IPlatform {
   showMidgameAd(): Promise<void>;
 
   /**
+   * The portal only allows an interstitial in direct response to a player's button press (Y8:
+   * "Play / Next / Retry / Continue" in single-player; no ad right after death or a level clear).
+   * When true, the match-end ad moves from "before the result screen appears" to "when the player
+   * taps the result screen's play-again/continue button" (app/nav/result.ts). Absent: the old timing.
+   */
+  readonly interstitialOnTap?: boolean;
+
+  /**
    * Whether this platform has a real rewarded-ad integration right now (checked synchronously,
    * before ever calling {@link showRewardedAd}). The DailyScene "Ads" tab is hidden entirely when
    * this is false — no mock/placeholder ad is ever shown to a real player. CrazyGames is always

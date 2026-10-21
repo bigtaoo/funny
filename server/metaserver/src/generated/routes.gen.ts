@@ -1386,7 +1386,8 @@ const BODY_SCHEMAS: Record<string, unknown> = {
           "crazygames",
           "itch",
           "newgrounds",
-          "site"
+          "site",
+          "y8"
         ]
       },
       "logs": {
@@ -1442,7 +1443,8 @@ const BODY_SCHEMAS: Record<string, unknown> = {
           "crazygames",
           "itch",
           "newgrounds",
-          "site"
+          "site",
+          "y8"
         ]
       },
       "buildVersion": {
@@ -1534,7 +1536,8 @@ const BODY_SCHEMAS: Record<string, unknown> = {
           "crazygames",
           "itch",
           "newgrounds",
-          "site"
+          "site",
+          "y8"
         ]
       },
       "os": {
@@ -1632,7 +1635,8 @@ const QUERY_SCHEMAS: Record<string, unknown> = {
           "crazygames",
           "itch",
           "newgrounds",
-          "site"
+          "site",
+          "y8"
         ]
       },
       "publicId": {
@@ -1651,7 +1655,8 @@ const QUERY_SCHEMAS: Record<string, unknown> = {
           "crazygames",
           "itch",
           "newgrounds",
-          "site"
+          "site",
+          "y8"
         ]
       },
       "d": {

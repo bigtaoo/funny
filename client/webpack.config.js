@@ -34,12 +34,17 @@ module.exports = (env, argv) => {
   const isCrazyGames = targetPlatform === 'crazygames';
   // Self-test web portals (design/game/WEB_PORTALS.md): itch.io and Newgrounds host the uploaded zip
   // on their own domains exactly like CrazyGames does, so they are off-origin for the same reasons.
-  // Both share one entry and one template (`portal`); TARGET stays the portal's own name so analytics
-  // and the server count each channel apart. `site` is the same guest build served from our own
-  // play.gamestao.com (WEB_PORTALS.md §8) — a separate Worker, so it is off-origin from the API too.
-  // Keep in sync with src/platform/clientPlatform.ts.
-  const isWebPortal = ['itch', 'newgrounds', 'site'].includes(targetPlatform);
-  const sourceTarget = isWebPortal ? 'portal' : targetPlatform;
+  // itch and Newgrounds share one entry and one template (`portal`); TARGET stays the portal's own
+  // name so analytics and the server count each channel apart. `site` is the same guest build served
+  // from our own play.gamestao.com (WEB_PORTALS.md §8) — a separate Worker, so it is off-origin from the
+  // API too. Y8 is off-origin the same way but has its own entry and template (it loads the Y8 ads SDK,
+  // WEB_PORTALS.md §10). Keep in sync with src/platform/clientPlatform.ts.
+  const isWebPortal = ['itch', 'newgrounds', 'site', 'y8'].includes(targetPlatform);
+  const sourceTarget = ['itch', 'newgrounds', 'site'].includes(targetPlatform) ? 'portal' : targetPlatform;
+  // Y8 ids come from the game's draft on the Y8 dashboard. Unset (local dev, a build before the draft
+  // exists), the SDK is never initialised and every ad call is a no-op (platform/y8/Y8Platform.ts).
+  const y8AppId = process.env.NW_Y8_APP_ID || '';
+  const y8GameId = process.env.NW_Y8_GAME_ID || '';
   // Builds uploaded by hand to a third-party portal.
   const isPortalUpload = isCrazyGames || isWebPortal;
   // Targets whose shipped bundle does not run on our own origin: no service can use a relative
@@ -454,6 +459,8 @@ module.exports = (env, argv) => {
         'globalThis.__NW_WORLD_BASE__': JSON.stringify(worldBase),
         'globalThis.__NW_SOCIAL_BASE__': JSON.stringify(socialBase),
         'globalThis.__NW_AUCTION_BASE__': JSON.stringify(auctionBase),
+        'globalThis.__NW_Y8_APP_ID__': JSON.stringify(y8AppId),
+        'globalThis.__NW_Y8_GAME_ID__': JSON.stringify(y8GameId),
       }),
     ],
     devServer: {

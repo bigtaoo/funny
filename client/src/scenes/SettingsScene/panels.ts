@@ -13,9 +13,8 @@ import { buildAvatar } from '../../render/avatar';
 import type { SettingsSceneCallbacks } from './types';
 import { isDataSaverEnabled, setDataSaverEnabled } from '../../assets/prefetchPolicy';
 import { legalUrl } from '../../ui/dialogs/ConsentDialog';
-import { openExternalUrl } from '../../platform/externalLink';
+import { canOpenExternalLinks, openExternalUrl } from '../../platform/externalLink';
 import { moderationAvailable, openBlockedPlayers } from '../../ui/moderation';
-import { clientPlatformName } from '../../app/appConstants';
 import { formatViewportGeometry } from '../../layout/viewportGeometry';
 import {
   columns, section, toggleControl, segmentedControl, buttonControl, textW, TYPE,
@@ -166,13 +165,12 @@ export function drawGeneral(host: PanelHost, page: Page, col: Column): void {
 }
 
 /**
- * Whether this build can open the legal pages at all. Outside the native shell they open through
- * `window.open` (platform/externalLink.ts), which the
- * WeChat runtime does not have — a link there would do nothing when tapped, so it is not drawn.
- * WeChat's own privacy agreement goes through the platform's `wx` flow, not this screen.
+ * Whether this build can open the legal pages at all ({@link canOpenExternalLinks}): the WeChat
+ * runtime has no `window.open`, so a link there would do nothing when tapped (its own privacy
+ * agreement goes through the platform's `wx` flow), and Y8 forbids outbound links outright.
  */
 function canOpenLegalLinks(): boolean {
-  return clientPlatformName() !== 'wechat';
+  return canOpenExternalLinks();
 }
 
 /**
