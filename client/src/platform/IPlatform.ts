@@ -204,6 +204,13 @@ export interface IPlatform {
   readonly interstitialOnTap?: boolean;
 
   /**
+   * The build can never reach our server (Playgama, design/game/WEB_PORTALS.md §11): no login, no
+   * cloud, no PvP. Offline mode normally greys the online entries and offers a "log in" path; here
+   * that path is a dead end, so the lobby and settings leave those entries out altogether.
+   */
+  readonly offlineOnly?: boolean;
+
+  /**
    * Whether this platform has a real rewarded-ad integration right now (checked synchronously,
    * before ever calling {@link showRewardedAd}). The DailyScene "Ads" tab is hidden entirely when
    * this is false — no mock/placeholder ad is ever shown to a real player. CrazyGames is always

@@ -45,8 +45,12 @@ module.exports = (env, argv) => {
   // exists), the SDK is never initialised and every ad call is a no-op (platform/y8/Y8Platform.ts).
   const y8AppId = process.env.NW_Y8_APP_ID || '';
   const y8GameId = process.env.NW_Y8_GAME_ID || '';
+  // Playgama (WEB_PORTALS.md §11): off-origin like the portals above, but its sandbox lets no request
+  // leave Playgama's own hosts, so the package ships offline-only — every backend base stays empty in
+  // every mode (dev included: a localhost default would make the dev build behave unlike the upload).
+  const isPlaygama = targetPlatform === 'playgama';
   // Builds uploaded by hand to a third-party portal.
-  const isPortalUpload = isCrazyGames || isWebPortal;
+  const isPortalUpload = isCrazyGames || isWebPortal || isPlaygama;
   // Targets whose shipped bundle does not run on our own origin: no service can use a relative
   // ('' = same-origin) base, and nothing that belongs to the web payment channel may travel with
   // the package. A property of the target, so it holds in either mode.
@@ -68,7 +72,7 @@ module.exports = (env, argv) => {
   // …but the *address baking* has one mode exception: `npm run start:crazygames` is
   // webpack-dev-server on localhost, exactly like `start:web`, and must keep the localhost dev
   // defaults below. Only the bundle actually uploaded to the portal needs absolute addresses.
-  const bakesRemoteBases = isMobile || (isPortalUpload && isProd);
+  const bakesRemoteBases = isMobile || (isPortalUpload && isProd && !isPlaygama);
   const REMOTE_ORIGIN = 'https://api.gamestao.com';
 
   // metaserver REST base URL / gateway control-plane WS: injected as globals at build time,
@@ -81,15 +85,15 @@ module.exports = (env, argv) => {
   // (must match NW_GW_PORT / NW_GATEWAY_PUBLIC_WS_URL in dev-up.ps1).
   // If not configured in production, values are empty → net/config returns null → degrades to
   // local offline-only mode.
-  const apiBase = process.env.NW_API_BASE || (isWechatLayout ? `${LOCAL_STACK}/api` : '') || (bakesRemoteBases ? `${REMOTE_ORIGIN}/api` : (isProd ? '' : 'http://localhost:18080'));
-  const gatewayWs = process.env.NW_GATEWAY_WS || (isWechatLayout ? 'ws://localhost:8088/gw' : '') || (bakesRemoteBases ? 'wss://api.gamestao.com/gw' : (isProd ? '' : 'ws://localhost:8086/gw'));
-  const worldBase = process.env.NW_WORLD_BASE || (isWechatLayout ? LOCAL_STACK : '') || (bakesRemoteBases ? REMOTE_ORIGIN : (isProd ? '' : 'http://localhost:18084'));
+  const apiBase = isPlaygama ? '' : process.env.NW_API_BASE || (isWechatLayout ? `${LOCAL_STACK}/api` : '') || (bakesRemoteBases ? `${REMOTE_ORIGIN}/api` : (isProd ? '' : 'http://localhost:18080'));
+  const gatewayWs = isPlaygama ? '' : process.env.NW_GATEWAY_WS || (isWechatLayout ? 'ws://localhost:8088/gw' : '') || (bakesRemoteBases ? 'wss://api.gamestao.com/gw' : (isProd ? '' : 'ws://localhost:8086/gw'));
+  const worldBase = isPlaygama ? '' : process.env.NW_WORLD_BASE || (isWechatLayout ? LOCAL_STACK : '') || (bakesRemoteBases ? REMOTE_ORIGIN : (isProd ? '' : 'http://localhost:18084'));
   // Social base: web defaults to '' (same-origin, reverse-proxied). Native and CrazyGames have no
   // same-origin backend, so it must be baked absolute like the others.
-  const socialBase = process.env.NW_SOCIAL_BASE || (isWechatLayout ? LOCAL_STACK : '') || (bakesRemoteBases ? REMOTE_ORIGIN : '');
+  const socialBase = isPlaygama ? '' : process.env.NW_SOCIAL_BASE || (isWechatLayout ? LOCAL_STACK : '') || (bakesRemoteBases ? REMOTE_ORIGIN : '');
   // Auction base: same reasoning as social — web derives port 18086 client-side (net/config.ts
   // getAuctionBaseUrl), off-origin targets have no same-origin backend so it must be baked absolute.
-  const auctionBase = process.env.NW_AUCTION_BASE || (isWechatLayout ? LOCAL_STACK : '') || (bakesRemoteBases ? REMOTE_ORIGIN : '');
+  const auctionBase = isPlaygama ? '' : process.env.NW_AUCTION_BASE || (isWechatLayout ? LOCAL_STACK : '') || (bakesRemoteBases ? REMOTE_ORIGIN : '');
 
   // Guard against the 2026-08-02 production incident: net/config.ts's getSocialBaseUrl()/getAuctionBaseUrl()
   // fall back to deriving a dev-only port (8085/18086) from NW_WORLD_BASE whenever their own env var is
@@ -331,6 +335,8 @@ module.exports = (env, argv) => {
         // across submissions, so a new recording gets a new file name rather than replacing this one.
         { from: 'public/web/review', to: 'review' },
       ] })] : []),
+      // Bridge reads its config from next to index.html (WEB_PORTALS.md §11.2).
+      ...(isPlaygama ? [new CopyPlugin({ patterns: [{ from: 'public/playgama/playgama-bridge-config.json' }] })] : []),
       // The three large icons follow the same `.hires` rule as imported art (see the swap below): the
       // base file is a palette-quantised copy for the network-loaded targets, and the `mobile` build
       // copies the untouched `.hires` original under the base name. CopyPlugin never goes through

@@ -142,12 +142,18 @@ export function createAuthNav(ctx: AppCtx): Pick<Nav, 'goIntro' | 'goLogin' | 'd
       // Withdrawing here likewise does not tick `countDeclinedLaunch()`: this launch already emitted
       // `session_start` and is counted under `Sessions`, so marking it a refused launch too would
       // subtract it from the funnel twice. Their *next* launch ticks it, from the gate.
-      getAnalyticsConsent: () => saveManager.getFlag(GDPR_CONSENT_FLAG) === true,
-      onSetAnalyticsConsent: (granted: boolean) => {
-        saveManager.setFlag(GDPR_CONSENT_FLAG, granted);
-        analytics.setConsent(granted);
-        if (api) void api.recordGdprConsent(granted).catch(() => { /* best-effort; flag still syncs via SaveManager */ });
-      },
+      // Not on an offline-only build (IPlatform.offlineOnly): our pipeline sends nothing there and
+      // the portal runs its own consent, so a switch promising "nothing is reported" would be false.
+      ...(platform.offlineOnly
+        ? {}
+        : {
+            getAnalyticsConsent: () => saveManager.getFlag(GDPR_CONSENT_FLAG) === true,
+            onSetAnalyticsConsent: (granted: boolean) => {
+              saveManager.setFlag(GDPR_CONSENT_FLAG, granted);
+              analytics.setConsent(granted);
+              if (api) void api.recordGdprConsent(granted).catch(() => { /* best-effort; flag still syncs via SaveManager */ });
+            },
+          }),
       // Safe-area diagnostics (layout/viewportGeometry.ts): the only place a player on a device we
       // do not hold can read back the numbers the layout was built from.
       getViewportGeometry: () => platform.getViewportGeometry?.(),

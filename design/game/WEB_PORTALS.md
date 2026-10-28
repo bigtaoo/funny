@@ -280,7 +280,7 @@ Y8 规则要点（官方 SDK 文档，2026-10-20 读过）：
 4. 后台上传 zip，在 Y8 预览里点开确认：能开局、打完一局点「再来一局」会出测试插屏、商店 Ads 页签能看激励。
 5. 账号、上传、提交审核全部由用户本人点。后台待填清单见 `portal-uploads/Y8_CHECKLIST.md`（不入库）。
 
-## 11. Playgama 离线版（2026-10-28 立项，待实现）
+## 11. Playgama 离线版（2026-10-28 立项并实现，待用户上传）
 
 > 背景：§9.3 原本不建议投 Playgama。同机两个兄弟项目在 Playgama sandbox 上的实测改变了判断：
 > Holy Kicker（`D:\standing`，`docs/retention.md`）发现 **sandbox（Bridge 平台 `playgama_sandbox`）只放行 Playgama 自己的域名**，
@@ -333,6 +333,16 @@ Playgama 包里**没有登录、也永远连不上服务器**，这些提示是�
 - 入口告知条（`entryNoticeOnly`）说的是我们自己的数据收集——这个包不收，换成不显示；同意弹窗由 Playgama 自己出。
 - 全文搜一遍提到「登录 / 联网 / online」的引导文案。
 
+**第一版实际落地的（2026-10-28）**——`IPlatform.offlineOnly` 加了，但没有逐个入口去藏，而是复用现成的两条路：
+- 单机模式下大厅本来就不画 PvP / 世界地图；底栏原来把商店 / 社交 / 统计画成置灰按钮，
+  现在 `offline && !onLogin`（没有登录页可去）时直接**滤掉置灰的槽位**（`LobbyScene/bottomNav.ts`），底栏只剩「养成」「主页」。
+- 设置页：`offline && !onLogin` 时不画账号段（`SettingsScene/panels.ts`）；`offlineOnly` 时不传分析开关（`app/nav/auth.ts`）——
+  那个开关承诺「关掉就什么都不上报」，而 Bridge 那份镜像不受它管（同意由 Playgama 自己出），留着就是一句假话。
+- 入口告知条：`offlineOnly` 时不出（`createAppCore.ts`）。
+- 真 Chrome 核过：大厅只有「VS AI」+「战役」两张卡，设置页只剩语言、省流量、帮助。
+- **没改**：VS AI 卡副标题「5-10 min per game」（`lobby.match.subSolo`）是给 PvP 写的，人机实际 1–2 分钟；
+  这条串所有构建共用，要改另说。
+
 **最大的风险在这里**：离线时卡牌升级、装备、融合这些都是服务端权威的（`campaignRoster.ts` 里的 `roster.err.offline`），
 单机模式实际只剩「打关 → 解锁下一关」。sandbox 的门槛是游玩次数 + **平均时长约 5 分钟**（两个兄弟项目都是 100 次 / 5:00），
 而 CG 实测中位只有约 2 分钟。第一版先**不补本地养成**，用数据看玩家停在哪；要补就另立一节。
@@ -351,9 +361,24 @@ Playgama 包里**没有登录、也永远连不上服务器**，这些提示是�
 - 在 Playgama 后台或 MCP 的 `get_game_telemetry_event_analytics` 看；遥测约晚 2 小时。Bridge 自己统计会话、时长、广告，不重复发。
 - 后台有两套数字：Game Performance 实时；Sandbox targets 一天重算一次，只算它认定的「有效会话」，看后者要隔天。
 
+**实现**：没有另写 sink，而是在 `analytics/index.ts` 加了一个镜像钩子 `setEventMirror`——它在同意 / 基址门之前看到每次 `track()`
+和每个漏斗步骤（每次启动一回）。`PlaygamaPlatform` 只转发白名单里的事件（漏斗步骤、`lvN_*`、`game_start` / `game_end`、
+`level_complete` / `level_abandon`），`screen_view`、点击、性能采样都不发；嵌套对象（战斗探针）丢掉，只留平铺的字符串 / 数字 / 布尔。
+
+**自己核游戏时长**：Playgama 的「平均时长」是它的口径，我们另发 `active_60s` / `active_180s` / `active_300s` / `active_600s` / `active_900s`——
+**只数前台秒数**（标签页隐藏时不走表），每次启动各发一次。`active_300s ÷ loaded_*` 就是「真玩满五分钟」的启动占比，
+和 sandbox 门槛（平均约 5:00）对照着看；`game_end` 的 `duration_ticks` 看单局长度。
+
+**本地怎么看发了什么**：本地开发时 Bridge 初始化成 `mock` 平台，这时 `bridge.ts` 把每条 message / event 用 `console.info('[bridge] …')` 打出来；
+真平台上不打。已核：`game_ready`、`loaded_desktop`、进大厅时的 `gameplay_stopped`。
+
 ### 11.7 零请求门禁
 
 - 构建后扫 `dist/`：除 `bridge.playgama.com` 外不得出现任何绝对主机（`gamestao.com`、`localhost`、CDN 等），作为 `build:playgama` 的一部分，失败即退出。
+  实现在 `client/scripts/checkPlaygamaNoRequests.mjs`，同时核 `index.html` 里有 Bridge 脚本、没有 preconnect / dns-prefetch、旁边有 config。
+  白名单里另有几个**从不请求**的字符串，每个写了理由：`www.w3.org`（XML 命名空间）、`pixijs.com`（控制台横幅）、`github.com`（pixi shader 里的许可证注释）、
+  `www.apple.com`（iOS 同意框的 EULA 链接，门户包不会弹）、`nivara.gamestao.com`（`legalUrl()` 给原生壳的绝对分支，playgama 上走相对路径）。
+  **`api.gamestao.com` 不在白名单里**——那正是这道门要拦的。
 - 发包前在真 Chrome 里打开本地包跑一局（教程 → 一关战役 → 一局 AI），网络面板里只能有相对路径和 Bridge 的请求。
 
 ### 11.8 打包与上传
@@ -365,7 +390,16 @@ Playgama 包里**没有登录、也永远连不上服务器**，这些提示是�
    上传可以走 Playgama MCP（`playgama-developer-console`），和 Potion Siege 一样：`start_archive_upload` → `curl -T` → `confirm_archive_upload` → 等 `get_archive_status` 为 PASSED；
    MCP 要先在 `~/.claude.json` 里为 `D:/funny` 配上。
 
-### 11.9 工作量与顺序
+### 11.9 人机对战能不能替代关卡撑时长
+
+2026-10-28 用无头模拟跑过练习赛 AI（`AISystem` 对 `AISystem`、各难度）：一局大约 **1–2 分钟**，和一关战役差不多长，
+换成人机并不能把单局拉到 5 分钟。时长只能靠「连着玩几局」堆出来，所以第一版：
+
+- 主路径不变：新手教程 → 战役（60 关，一关 1–1.5 分钟，第一关跳出率最高）；
+- 人机已经是大厅第一张卡（「VS AI」），单机下走 1.8 s 假匹配 + 2.5 s VS 画面 → 按 elo 挑难度开打，不用再改；
+- 用 §11.6 的 `active_*s` 看结果，再决定要不要补本地养成或做连战奖励。
+
+### 11.10 工作量与顺序
 
 1. TARGET + 模板 + Bridge 接线 + `PlaygamaPlatform`（照搬 standing，改成我们的 `IPlatform`）；
 2. Bridge Storage 单键存档 + 测试；
