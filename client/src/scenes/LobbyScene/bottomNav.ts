@@ -39,7 +39,7 @@ export function drawBottomNav(core: LobbySceneCore, badges: BadgesPanel): void {
   // collection (reads local save) and home remain usable.
   interface NavSlot { name: string; icon: IconKind; color: number; active?: boolean; disabled?: boolean; assign?: (r: Rect) => void; }
   const off = !!core.cb.offline;
-  const slots: NavSlot[] = [
+  let slots: NavSlot[] = [
     // 'book' generic glyph → rosterIcon (AI art pilot batch 2): this button deep-links straight into
     // CardScene's roster tab, so it now shares that tab's own AI icon instead of an unrelated notebook glyph.
     { name: t('lobby.nav.cards'),  icon: 'rosterIcon', color: C.red,    assign: r => { core.cardsNavRect = r; } },
@@ -57,6 +57,10 @@ export function drawBottomNav(core: LobbySceneCore, badges: BadgesPanel): void {
     // 'globe' → socialTabIcon (AI art batch 3): pure recognizability upgrade, no reuse conflict.
     { name: t('lobby.nav.social'), icon: 'socialTabIcon',  color: C.gold,   disabled: off, assign: r => { core.socialNavRect = r; } },
   ];
+
+  // Offline with no login screen (an offline-only portal build, IPlatform.offlineOnly): the greyed
+  // tabs can never unlock, so they are dropped rather than shown as a promise of more.
+  if (off && !core.cb.onLogin) slots = slots.filter((s) => !s.disabled);
 
   const n = slots.length;
   const iconS = Math.round(navH * 0.38);

@@ -1,0 +1,6 @@
+{
+  "advertisement": {
+    "minimumDelayBetweenInterstitial": 180,
+    "interstitial": { "preloadOnStart": true }
+  }
+}
