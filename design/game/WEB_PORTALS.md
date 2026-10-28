@@ -188,7 +188,8 @@ itch 建议页面放预告片 / 动图封面提高「进页 → 开玩」转化�
 3. **Yandex Games**——文档上最好的一家：新游戏有推荐算法给的保底曝光、明确允许 `wss` 和预生成 AI 美术、自带 D1/D7 留存。
    但必须**由用户先拍板**：要和俄罗斯公司签协议（外国个人能不能签没写清，欧盟制裁合规要自己核），必须开广告变现，受众以俄语区为主（进 Popular 要俄语，现在只有 en / de / zh）。
 4. **Kongregate**——2026 年刚重开，有 30 天「New」窗口，自带留存看板。但「新游戏不许有账号系统」直接撞上静默访客号，要先发邮件申请例外。
-5. 其余不建议现在投：**GameDistribution**（「不许存数据 / 不许登录」要另签协议）、**GamePix**（不许外部资源）、**GameMonetize**（不能下架、条款不透明、流量证据接近 0）、**Armor Games / CoolMath**（策展邮件、慢、受众不对）、**Playgama**（各伙伴门户的限制正好卡我们这种依赖后端的游戏，审核时长自相矛盾）。
+5. 其余不建议现在投：**GameDistribution**（「不许存数据 / 不许登录」要另签协议）、**GamePix**（不许外部资源）、**GameMonetize**（不能下架、条款不透明、流量证据接近 0）、**Armor Games / CoolMath**（策展邮件、慢、受众不对）。
+   **Playgama** 原本也在这一档（各伙伴门户的限制正好卡我们这种依赖后端的游戏）；2026-10-28 改为做一个**纯离线版**试水，见 §11。
 
 **接入工作量**（按现有 TARGET 机制，§2 / §3）。**不管接哪家，都要先改这几处**：
 - `client/src/platform/clientPlatform.ts` 的 `WEB_PORTAL_TARGETS`，加 `'y8'` / `'poki'`；
@@ -278,3 +279,99 @@ Y8 规则要点（官方 SDK 文档，2026-10-20 读过）：
 3. 用 Python `zipfile` 把 `dist/` 打成 zip（正斜杠路径，见 §4），放 `portal-uploads/`。
 4. 后台上传 zip，在 Y8 预览里点开确认：能开局、打完一局点「再来一局」会出测试插屏、商店 Ads 页签能看激励。
 5. 账号、上传、提交审核全部由用户本人点。后台待填清单见 `portal-uploads/Y8_CHECKLIST.md`（不入库）。
+
+## 11. Playgama 离线版（2026-10-28 立项，待实现）
+
+> 背景：§9.3 原本不建议投 Playgama。同机两个兄弟项目在 Playgama sandbox 上的实测改变了判断：
+> Holy Kicker（`D:\standing`，`docs/retention.md`）发现 **sandbox（Bridge 平台 `playgama_sandbox`）只放行 Playgama 自己的域名**，
+> 自家后端一个请求都发不出去；它和 Potion Siege（`D:\fang`）都纯离线跑，照样拿到流量
+> （Holy Kicker 一波广告流量 326 人开局，免费 boost 一小时内一波到齐）。
+> 我们有现成的「单机试玩」（`ACCOUNT_DESIGN.md` §4.3：API 基址为 null → 不发任何请求），可以直接当 Playgama 版的底子。
+
+### 11.1 目标与不做的事
+
+- **要的**：一批免费的陌生玩家，看 PvE 前几分钟的漏斗——对应 §1 自测线的前三条（`alive_60s`、会话时长、新手关通关）。
+- **不要指望**：PvP、世界地图、社交、付费都不在这个包里；D1 只能看 Playgama 后台自带的留存（文档说有，没实测）。
+- **服务端不改**：包不发请求，`WEB_PORTAL_PLATFORMS` 不加 `playgama`。等进了 catalog（Bridge 平台 `playgama`），
+  再实测它的页面放不放行 `api.gamestao.com`；放行的话另做联网版，那时才加允许名单（§3 的顺序照旧）。
+
+### 11.2 构建形态
+
+- 新 webpack TARGET `playgama`，**离源但不烤后端地址**——这是和 itch / Y8 的根本区别：
+  - 走 `isOffOrigin`（相对资源路径、排除 Paddle 与五个付费 / 法务页、短 hash 版本号）；
+  - 但 **不进 `bakesRemoteBases`**：`apiBase` / `worldBase` / `socialBase` / `auctionBase` / `analyticsBase` 全为空，
+    HTML 模板的 `preconnect` 列表也必须为空（preconnect 本身就是一次对外连接）。
+- 自己的入口与模板：`src/entries/playgama.ts`、`public/playgama/index.html`。模板在 bundle 之前**同步**加载
+  `https://bridge.playgama.com/v2/stable/playgama-bridge.js`；`playgama-bridge-config.json` 放在 `index.html` 旁边
+  （`advertisement.minimumDelayBetweenInterstitial` 取 180 s，与 Y8 频控一致）。
+- `clientPlatform.ts` 识别 `playgama`（事件里的 `platform` 字段），但**不放进** `WEB_PORTAL_TARGETS`——那个名单意味着「离源 + 有后端」。
+- `PlaygamaPlatform`（`platform/playgama/`）继承 `PortalPlatform`（静默访客、免体力、无充值、英文优先），再加：
+  - `interstitialOnTap = true`（插屏挂在结算页「再来一局 / 继续」上，复用 §10.2 的 Y8 路径）；
+  - `watchChatDisabled` 回调 `true`；`canOpenExternalLinks()` 对 `playgama` 返回 false；
+  - 启动：`PlaygamaPlatform.create()` 先等 Bridge 初始化（上限 5 s），再读存档（§11.3），然后 `startApp`；
+    大厅出来时发 `game_ready`，对局前后发 gameplay 开始 / 结束；
+  - Bridge 的 `pause_state_changed` 当作切后台处理（走 `appLifecycle` 的隐藏路径 + 静音）。
+- Bridge 接线可以照搬 `D:\standing\client\src\platform\playgama\bridge.ts`（类型 shim、`settle` 超时、广告状态机）。
+
+### 11.3 存档：Bridge Storage
+
+Playgama 要求存档走 Bridge Storage。我们的 `IStorage` 是同步的，Bridge 是异步的。
+Holy Kicker 的做法是启动时按固定键名表一次读完；我们有约 34 个固定 `nw_*` 键外加动态键，维护键名表容易漏，所以改成：
+
+- Bridge 里只存**一个键** `nw_store`，值是所有键值的 JSON 对象；启动时读一次放进内存；
+- `setItem` / `removeItem` 只改内存并标脏，约 1 s 去抖写回，切后台 / Bridge 暂停 / `pagehide` 时立即写；
+- 没有 Bridge（本地开发、脚本没加载到）时退回 localStorage，游戏照常能玩。
+- **待核**：一份打过几关的存档有多大（本地录像是否也在 storage 里）；Bridge Storage 有没有单值上限，文档没写。
+
+### 11.4 离线大厅在这个包里的样子
+
+现状：单机模式把商店 / 统计 / 社交置灰、世界地图柱不画；点置灰入口会提示「单机模式，登录后可联机」并给「去登录」按钮。
+Playgama 包里**没有登录、也永远连不上服务器**，这些提示是死路。新加一个平台开关（暂定 `IPlatform.offlineOnly`）：
+
+- **藏掉（不是置灰）**：PvP / 排位 / 房间、商店、社交、统计、世界地图、邮件 / 每日 / 排行榜、账号 chip、改名、删号、申诉、回放分享、设置页的账号段；
+- **保留**：战役、练习赛打 AI、卡牌 / 收藏（只读）、本地录像、设置；
+- 入口告知条（`entryNoticeOnly`）说的是我们自己的数据收集——这个包不收，换成不显示；同意弹窗由 Playgama 自己出。
+- 全文搜一遍提到「登录 / 联网 / online」的引导文案。
+
+**最大的风险在这里**：离线时卡牌升级、装备、融合这些都是服务端权威的（`campaignRoster.ts` 里的 `roster.err.offline`），
+单机模式实际只剩「打关 → 解锁下一关」。sandbox 的门槛是游玩次数 + **平均时长约 5 分钟**（两个兄弟项目都是 100 次 / 5:00），
+而 CG 实测中位只有约 2 分钟。第一版先**不补本地养成**，用数据看玩家停在哪；要补就另立一节。
+
+### 11.5 广告
+
+- Bridge 插屏是强制的：`showMidgameAd` → `bridge.advertisement.showInterstitial()`，按 `interstitial_state_changed` 判状态，
+  `opened` 时静音、`closed` / `failed` 时恢复；8 s 没开播放行、开播后上限 90 s（与 Y8 同样的兜底）。
+- 不请求前贴片；没有激励广告（商店整个藏掉了）。
+
+### 11.6 数据
+
+- 我们自己的 analytics / anomaly / 日志 sink 在 API 基址为 null 时本来就不发；新增一个 Bridge sink，
+  把现有漏斗事件（`open`、`loaded`、`tutorial_start`、`beat_unit`、`beat_building`、`tutorial_complete`、`alive_60s`、对局开始 / 结束）
+  经 `bridge.analytics.send` 发出，每条带 `device` / `touch` 字段（照 Holy Kicker 的 `telemetry.ts`）。
+- 在 Playgama 后台或 MCP 的 `get_game_telemetry_event_analytics` 看；遥测约晚 2 小时。Bridge 自己统计会话、时长、广告，不重复发。
+- 后台有两套数字：Game Performance 实时；Sandbox targets 一天重算一次，只算它认定的「有效会话」，看后者要隔天。
+
+### 11.7 零请求门禁
+
+- 构建后扫 `dist/`：除 `bridge.playgama.com` 外不得出现任何绝对主机（`gamestao.com`、`localhost`、CDN 等），作为 `build:playgama` 的一部分，失败即退出。
+- 发包前在真 Chrome 里打开本地包跑一局（教程 → 一关战役 → 一局 AI），网络面板里只能有相对路径和 Bridge 的请求。
+
+### 11.8 打包与上传
+
+1. `client/` 下 `npm run build:playgama`。
+2. 用 Python `zipfile` 打包：`index.html` 在 zip 根、只有文件条目、正斜杠路径（PowerShell 打的 zip 过不了 Bridge 检查，两个兄弟项目都踩过；另见 §4）。
+3. 包约 21 MB，远低于 300 MB 上限。**不勾 partner distribution**：MSN < 50 MB、YouTube / TikTok 30 MB 且不收主要靠 AI 的游戏。
+4. 注册 Playgama 开发者账号、填商店页、传封面（方形 / 竖版 / 横版）、提交审核——**用户本人做**。
+   上传可以走 Playgama MCP（`playgama-developer-console`），和 Potion Siege 一样：`start_archive_upload` → `curl -T` → `confirm_archive_upload` → 等 `get_archive_status` 为 PASSED；
+   MCP 要先在 `~/.claude.json` 里为 `D:/funny` 配上。
+
+### 11.9 工作量与顺序
+
+1. TARGET + 模板 + Bridge 接线 + `PlaygamaPlatform`（照搬 standing，改成我们的 `IPlatform`）；
+2. Bridge Storage 单键存档 + 测试；
+3. `offlineOnly` 大厅 / 设置 / 文案收口——不确定性最大的一块；
+4. 插屏、Bridge 遥测 sink；
+5. 零请求门禁 + 真 Chrome 跑一局；
+6. 打包，交给用户上传。
+
+大约一到两个工作会话。`tsc --noEmit` + `npm run build:playgama` 都要过，现有 TARGET 的构建不受影响。
