@@ -280,7 +280,7 @@ Y8 规则要点（官方 SDK 文档，2026-10-20 读过）：
 4. 后台上传 zip，在 Y8 预览里点开确认：能开局、打完一局点「再来一局」会出测试插屏、商店 Ads 页签能看激励。
 5. 账号、上传、提交审核全部由用户本人点。后台待填清单见 `portal-uploads/Y8_CHECKLIST.md`（不入库）。
 
-## 11. Playgama 离线版（2026-10-28 立项并实现，待用户上传）
+## 11. Playgama 离线版（2026-10-28 立项、实现并上线）
 
 > 背景：§9.3 原本不建议投 Playgama。同机两个兄弟项目在 Playgama sandbox 上的实测改变了判断：
 > Holy Kicker（`D:\standing`，`docs/retention.md`）发现 **sandbox（Bridge 平台 `playgama_sandbox`）只放行 Playgama 自己的域名**，
@@ -407,6 +407,13 @@ Bridge 自己会记的（`gameplay_30s/60s`、`core_session_end`、广告）不�
 4. 注册 Playgama 开发者账号、填商店页、传封面（方形 / 竖版 / 横版）、提交审核——**用户本人做**。
    上传可以走 Playgama MCP（`playgama-developer-console`），和 Potion Siege 一样：`start_archive_upload` → `curl -T` → `confirm_archive_upload` → 等 `get_archive_status` 为 PASSED；
    MCP 要先在 `~/.claude.json` 里为 `D:/funny` 配上。
+5. **2026-10-28 已发布**：<https://playgama.ai/play/bzopgfpub7dpmz>（开发者后台游戏 id `cmvsh0a0x0afgfx0h5r76n6wa`，账号 gamestao.com）。
+   商店页：语言英 / 中 / 德；设备三端、横竖屏；三张封面 + Other Assets 里 6 张截图（campaign / battle / prep × 横 16:9、竖 9:16）和横版预告。
+   截图只用离线包里有的画面——抽卡、商店、世界地图、联网大厅都不放。
+   - **偏离第 3 条**：「Playgama may distribute on partner platforms」那个勾默认是勾上的，发布时没去掉，现在是开着分发的。
+     若某个伙伴门户拒收（如 YouTube Playables 不收主要靠 AI 的游戏），只影响那一个伙伴，不影响 Playgama 本站；要关就去编辑页取消勾选。
+   - 后台表单的坑：封面三个槽位要一张一张传、传完截图核对（一次传会错槽）；Other Assets 上传完立刻落库，Save Changes 只管文字字段；
+     22 MB 的游戏 zip 和视频只能用户自己拖进去，拖完要等页面显示文件名再保存，否则刷新后是空的。
 
 ### 11.9 人机对战能不能替代关卡撑时长
 
