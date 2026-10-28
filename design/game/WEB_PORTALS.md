@@ -362,12 +362,30 @@ Playgama 包里**没有登录、也永远连不上服务器**，这些提示是�
 - 后台有两套数字：Game Performance 实时；Sandbox targets 一天重算一次，只算它认定的「有效会话」，看后者要隔天。
 
 **实现**：没有另写 sink，而是在 `analytics/index.ts` 加了一个镜像钩子 `setEventMirror`——它在同意 / 基址门之前看到每次 `track()`
-和每个漏斗步骤（每次启动一回）。`PlaygamaPlatform` 只转发白名单里的事件（漏斗步骤、`lvN_*`、`game_start` / `game_end`、
-`level_complete` / `level_abandon`），`screen_view`、点击、性能采样都不发；嵌套对象（战斗探针）丢掉，只留平铺的字符串 / 数字 / 布尔。
+和每个漏斗步骤（每次启动一回）。`PlaygamaPlatform` 把它交给 `playgama/telemetry.ts`，由后者翻译成 Playgama 推荐的事件族
+（2026-10-28 第二轮，照 Holy Kicker / Potion Siege 的经验补齐）：
 
-**自己核游戏时长**：Playgama 的「平均时长」是它的口径，我们另发 `active_60s` / `active_180s` / `active_300s` / `active_600s` / `active_900s`——
-**只数前台秒数**（标签页隐藏时不走表），每次启动各发一次。`active_300s ÷ loaded_*` 就是「真玩满五分钟」的启动占比，
-和 sandbox 门槛（平均约 5:00）对照着看；`game_end` 的 `duration_ticks` 看单局长度。
+| 发什么 | 何时 | 主要字段 |
+|---|---|---|
+| 漏斗步骤原名（`ANONYMOUS_FUNNEL_STEPS` **全部**，不再手写白名单） | 每次启动每步一次 | — |
+| `progression_started` | 每局开始：教程、每一关、人机 | `step_id`（`tutorial` / `ch1_lv3` / `pve_ai`）、`step_index`（章×100+关，教程 0，人机 900）、`mode`、`run`（本次启动第几局）、`assist` |
+| `progression_completed` / `progression_failed` | 每局结束 | 同上 + `duration_sec`、`battle_sec`、`kills`、`base_hp_pct`、`stars`；失败带 `reason`：`lost` / `draw` / `gave_up` / `skipped` / `left`；本局帧率 `run_fps_avg`、`run_frame_count`、`run_frame_max_ms`、`run_frames_over_{100,250,500,1000}ms` |
+| `progression_failed reason:left` | 局中**第一次**页面隐藏或 pagehide（哪个先到算哪个，`via` 记是哪个），每局一次 | `wall_sec`、`battle_sec`；之后玩家回来打完，结束事件照发并带 `after_leave:true` |
+| `tutorial_step` | 教程每个 beat | `step_id`（beat 名）、`step_index`、`seconds`（距教程开始）、`wall_sec` |
+| `tutorial_completed` | 教程打完或跳过 | `skipped`、`at_step` |
+| `first_input` | 第一次按下 / 触摸 / 按键 | `load_sec`（到 `game_ready`）、`wall_sec` |
+| `session_left` | 局外第一次隐藏页面，每次启动一次 | `scene`、`wall_sec`、`active_sec`、`runs_started`、`runs_done` |
+| `performance_sample` | 局中前台每 30 秒一条 | Playgama 规范字段：`target_fps`、`window_ms`、`active_ms`、`frame_count`、`fps_avg`、`fps_p10`、`frame_time_p50/p95/p99/max_ms`、`frames_over_{50,100,250,500,1000}ms`、`memory_*` |
+| `active_60s` … `active_900s` | 见下 | — |
+
+每条都带公共字段：`device`（ios / android / desktop / other，iPad 靠触点数认）、`form`（Bridge 的 device.type）、`touch`、
+`session`（第几次启动）、`day`（距首次启动的天数）、`build_version`、`focus`（页面此刻有无焦点）、`input`（本次启动是否已有过输入）。
+控制台只能单字段整段聚合、不能交叉，所以「跟什么相关」都直接挂在同一条事件上，而不是事后拼。
+旧的 `game_start` / `game_end` / `level_complete` / `level_abandon` 不再原样发，被 `progression_*` 取代；`screen_view` 只在本地记当前场景给 `session_left` 用。
+Bridge 自己会记的（`gameplay_30s/60s`、`core_session_end`、广告）不重复发。
+
+**暂停**：Bridge 的 `pause_state_changed` 现在真的冻结战斗（`platform/gameplayHold.ts`，`GameRenderer` 的 tick 和投降框一样看它），
+不只是静音和存档——Potion Siege 的 QA 就因为这一条被打回过。
 
 **本地怎么看发了什么**：本地开发时 Bridge 初始化成 `mock` 平台，这时 `bridge.ts` 把每条 message / event 用 `console.info('[bridge] …')` 打出来；
 真平台上不打。已核：`game_ready`、`loaded_desktop`、进大厅时的 `gameplay_stopped`。

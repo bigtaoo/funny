@@ -113,17 +113,20 @@ let anonFunnelSent = new Set<string>();
  * call and each funnel step once per launch, ahead of the consent and base-URL gates: the receiving
  * platform runs its own consent flow. Null everywhere else.
  */
-let eventMirror: ((event: string, props: Record<string, unknown>) => void) | null = null;
+let eventMirror: EventMirror | null = null;
 const mirroredSteps = new Set<string>();
 
-export function setEventMirror(fn: ((event: string, props: Record<string, unknown>) => void) | null): void {
+/** `kind` tells a `track()` call from a funnel step: some names (`tutorial_start`, …) are both. */
+export type EventMirror = (event: string, props: Record<string, unknown>, kind: 'event' | 'step') => void;
+
+export function setEventMirror(fn: EventMirror | null): void {
   eventMirror = fn;
 }
 
-function mirror(event: string, props: Record<string, unknown>): void {
+function mirror(event: string, props: Record<string, unknown>, kind: 'event' | 'step'): void {
   if (!eventMirror) return;
   try {
-    eventMirror(event, props);
+    eventMirror(event, props, kind);
   } catch {
     /* a mirror must never break tracking */
   }
@@ -147,7 +150,7 @@ function mirror(event: string, props: Record<string, unknown>): void {
 export function countAnonymousFunnelStep(step: AnonymousFunnelStep): void {
   if (!mirroredSteps.has(step) && (ANONYMOUS_FUNNEL_STEPS as readonly string[]).includes(step)) {
     mirroredSteps.add(step);
-    mirror(step, {});
+    mirror(step, {}, 'step');
   }
   if (!bootCounterBase) return;
   if (!(ANONYMOUS_FUNNEL_STEPS as readonly string[]).includes(step)) return; // JS callers / stale keys
@@ -401,7 +404,7 @@ export function click(id: string, extra: Record<string, unknown> = {}): void {
 
 /** Track a named event with arbitrary props (synchronous, non-blocking). */
 export function track(event: string, props: Record<string, unknown> = {}): void {
-  mirror(event, props);
+  mirror(event, props, 'event');
   // screen_view bookkeeping + the nav_checkpoint companion event run ahead of every gate below.
   // Ahead of the consent gate so `scenes_visited` and the scene funnel still see the pre-consent
   // part of the session (those events are buffered, not discarded), and ahead of the

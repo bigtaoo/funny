@@ -1,10 +1,13 @@
 import type { IStorage } from '../IPlatform';
 import { PortalPlatform } from '../portal/PortalPlatform';
 import { setAudioSuspended } from '../../audio/audioSettings';
-import { setEventMirror } from '../../analytics';
+import { battleProps, setEventMirror } from '../../analytics';
+import { CAMPAIGN_LEVEL_ORDER } from '../../game';
+import { setGameplayHeld } from '../gameplayHold';
 import { untilVisibleAndSettled } from '../web/visibleBoot';
 import { PlaygamaBridge } from './bridge';
 import { BridgeStore } from './bridgeStore';
+import { PlaygamaTelemetry, countLaunch, deviceFamily, type Props } from './telemetry';
 
 /**
  * Playgama build — design/game/WEB_PORTALS.md §11.
@@ -14,7 +17,8 @@ import { BridgeStore } from './bridgeStore';
  * straight into offline mode, and {@link offlineOnly} hides every entry that would need a server.
  * What Bridge adds: the save lives in Bridge storage ({@link BridgeStore}, falling back to
  * localStorage without the SDK), interstitials on the result screen's play-again tap, the
- * game_ready / gameplay messages, and our funnel events mirrored to Bridge analytics.
+ * game_ready / gameplay messages, a battle freeze on Bridge's pause, and our analytics translated
+ * into Playgama's event families ({@link PlaygamaTelemetry}).
  *
  * Build with `create()`: Bridge storage is asynchronous, so the save has to be read before startApp.
  */
@@ -25,6 +29,7 @@ export class PlaygamaPlatform extends PortalPlatform {
 
   /** Why audio is held off right now; sound comes back only when every reason has cleared. */
   private readonly silencedBy = new Set<'ad' | 'pause' | 'platform'>();
+  private telemetry: PlaygamaTelemetry | null = null;
 
   private constructor(canvasId: string, private readonly bridge: PlaygamaBridge, storage: IStorage) {
     super(canvasId);
@@ -48,24 +53,58 @@ export class PlaygamaPlatform extends PortalPlatform {
     }
     this.bridge.onPause((paused) => {
       if (paused) store?.flush();
+      // Playgama's QA rejects a build whose battle keeps running under the platform's pause.
+      setGameplayHeld(paused);
       this.silence('pause', paused);
     });
     this.bridge.onMute((muted) => this.silence('platform', muted));
-    if (this.bridge.isReady()) {
-      const device = this.bridge.deviceType() ?? 'unknown';
-      const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-      const sentOnce = new Set<string>();
-      setEventMirror((event, props) => {
-        if (!MIRRORED.has(event)) return;
-        // tutorial_* arrive both as a tracked event and as a funnel step: forward a step once.
-        if (!REPEATABLE.has(event)) {
-          if (sentOnce.has(event)) return;
-          sentOnce.add(event);
-        }
-        this.bridge.track(event, { ...flatProps(props), device, touch });
-      });
-      startActiveClock((sec) => this.bridge.track(`active_${sec}s`, { device, touch }));
+    if (this.bridge.isReady()) this.startTelemetry();
+  }
+
+  /** §11.6: every analytics event goes through {@link PlaygamaTelemetry} to Bridge analytics. */
+  private startTelemetry(): void {
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+    const { session, day } = countLaunch(this.storage, Date.now());
+    const fixed: Props = {
+      device: deviceFamily(nav?.userAgent ?? '', nav?.maxTouchPoints ?? 0),
+      form: this.bridge.deviceType() ?? 'unknown',
+      touch: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches,
+      session,
+      day,
+      build_version: (globalThis as { __NW_BUILD_VERSION__?: string }).__NW_BUILD_VERSION__ ?? '0.0.0',
+    };
+    const telemetry: PlaygamaTelemetry = new PlaygamaTelemetry({
+      send: (event, props) => this.bridge.track(event, props),
+      now: () => performance.now(),
+      common: (): Props => ({
+        ...fixed,
+        focus: typeof document === 'undefined' || document.hasFocus(), // dom-ok: Playgama web build only
+        input: telemetry.inputSeen,
+      }),
+      battle: () => (battleProps().battle as Record<string, unknown> | undefined) ?? null,
+      levelIndex: (id) => CAMPAIGN_LEVEL_ORDER.indexOf(id) + 1,
+      memoryMb: () => {
+        const used = (performance as { memory?: { usedJSHeapSize?: number } }).memory?.usedJSHeapSize;
+        return typeof used === 'number' ? used / 1_048_576 : null;
+      },
+    });
+    this.telemetry = telemetry;
+    setEventMirror((event, props, kind) => telemetry.onEvent(event, props, kind));
+    startActiveClock((sec) => telemetry.send(`active_${sec}s`));
+    if (typeof window === 'undefined') return;
+    const input = (): void => telemetry.onInput();
+    for (const type of ['pointerdown', 'keydown', 'touchstart']) {
+      window.addEventListener(type, input, { capture: true, passive: true }); // dom-ok: Playgama web build only
     }
+    document.addEventListener('visibilitychange', () => { // dom-ok: Playgama web build only
+      if (document.hidden) telemetry.onHidden('hidden'); // dom-ok: Playgama web build only
+    });
+    window.addEventListener('pagehide', () => telemetry.onHidden('pagehide')); // dom-ok: Playgama web build only
+    const frame = (t: number): void => {
+      telemetry.onFrame(t, this.silencedBy.has('pause') || this.silencedBy.has('ad'));
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
   }
 
   private silence(reason: 'ad' | 'pause' | 'platform', on: boolean): void {
@@ -79,6 +118,7 @@ export class PlaygamaPlatform extends PortalPlatform {
     // viewport and the first (tutorial) match is never rebuilt — see visibleBoot.ts.
     await untilVisibleAndSettled();
     this.bridge.send('game_ready');
+    this.telemetry?.onReady();
   }
 
   override onGameplayStart(): void {
@@ -101,29 +141,6 @@ export class PlaygamaPlatform extends PortalPlatform {
   watchChatDisabled(cb: (disabled: boolean) => void): void {
     cb(true);
   }
-}
-
-/**
- * The events worth a Bridge analytics row: the funnel steps (once per launch each), match start/end
- * and level results. Everything else (`screen_view`, clicks, perf samples) stays local.
- */
-const MIRRORED = new Set<string>([
-  'loaded_desktop', 'loaded_mobile', 'alive_60s',
-  'tutorial_start', 'beat_unit', 'beat_building', 'beat_spell', 'graduate', 'tutorial_complete', 'tutorial_skip',
-  'lv1_start', 'lv1_first_play', 'lv1_clear', 'lv2_start', 'lv2_clear', 'lv3_start', 'lv3_clear',
-  'lv4_start', 'lv4_clear', 'lv5_start', 'lv5_clear', 'return_launch',
-  'game_start', 'game_end', 'level_complete', 'level_abandon',
-]);
-/** The mirrored events that may happen many times per launch; the rest are one-shot funnel steps. */
-const REPEATABLE = new Set<string>(['game_start', 'game_end', 'level_complete', 'level_abandon']);
-
-/** Bridge takes flat string/number/boolean values; nested objects (battle probes) are dropped. */
-function flatProps(props: Record<string, unknown>): Record<string, string | number | boolean> {
-  const out: Record<string, string | number | boolean> = {};
-  for (const [k, v] of Object.entries(props)) {
-    if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') out[k] = v;
-  }
-  return out;
 }
 
 /** Seconds of foreground play after which `active_<n>s` is sent, once each per launch. */
