@@ -59,6 +59,7 @@ import type { EventsPanel } from './events';
 import type { InputPanel } from './input';
 import { drawOpponentLabel, drawReplayNameLabels } from './labels';
 import { buildTutorialHost } from './tutorialHost';
+import { isGameplayHeld } from '../../platform/gameplayHold';
 
 const log = netLog('GameRenderer');
 
@@ -275,7 +276,8 @@ export class GameRendererCore {
     // Freeze engine advancement during tutorial checkpoints / tours (enemies/waves/hand timers all paused);
     // player drag input is still captured normally; director unblocks once the target card is played (ONBOARDING_DESIGN §3.4).
     const tutorialFrozen = this.tutorial?.engineFrozen ?? false;
-    if (!this.hudView.isPaused && !tutorialFrozen) this.engine.tick(dt);
+    // A portal pause (Bridge pause_state_changed) holds the match the same way the surrender dialog does.
+    if (!this.hudView.isPaused && !tutorialFrozen && !isGameplayHeld()) this.engine.tick(dt);
     const state = this.engine.state;
     // State recorder (REPLAY_SHARE_DESIGN §2.1): both live matches and replay playback capture frames here;
     // internally skips on duplicate tick / unconfigured — zero engine intrusion.
@@ -327,7 +329,7 @@ export class GameRendererCore {
    */
   private updateNetWaiting(state: GameState, prevTicks: number, dt: number): void {
     const advanced = state.elapsedTicks > prevTicks;
-    const live = state.phase === GamePhase.Playing && !this.hudView.isPaused;
+    const live = state.phase === GamePhase.Playing && !this.hudView.isPaused && !isGameplayHeld();
     if (advanced || !live) {
       this.stallTime = 0;
       this.netStatus.setWaiting(false);

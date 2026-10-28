@@ -226,13 +226,15 @@ describe('the analytics event mirror', () => {
   it('sees every track() and each funnel step once, with no base URL configured', async () => {
     const analytics = await import('../src/analytics');
     const seen: string[] = [];
-    analytics.setEventMirror((e) => seen.push(e));
+    const kinds: string[] = [];
+    analytics.setEventMirror((e, _p, kind) => { seen.push(e); kinds.push(`${e}:${kind}`); });
     analytics.track('game_end', { mode: 'pve', result: 'win' });
     analytics.track('game_end', { mode: 'pve', result: 'loss' });
     analytics.countAnonymousFunnelStep('tutorial_start');
     analytics.countAnonymousFunnelStep('tutorial_start');
     expect(seen.filter((e) => e === 'game_end')).toHaveLength(2);
     expect(seen.filter((e) => e === 'tutorial_start')).toHaveLength(1);
+    expect(kinds).toEqual(['game_end:event', 'game_end:event', 'tutorial_start:step']);
   });
 
   it('a throwing mirror never breaks tracking', async () => {
