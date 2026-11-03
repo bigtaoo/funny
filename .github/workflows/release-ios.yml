@@ -117,6 +117,7 @@ jobs:
         with:
           name: Podfile.lock
           path: client/ios/App/Podfile.lock
+          retention-days: 3
 
       - name: Set build number
         working-directory: client/ios/App
@@ -186,6 +187,7 @@ jobs:
         with:
           name: App.ipa
           path: ${{ runner.temp }}/ipa/*.ipa
+          retention-days: 3
 
       - name: Upload to App Store Connect
         if: github.event_name != 'workflow_dispatch' || inputs.destination != 'none'
