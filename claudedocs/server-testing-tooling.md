@@ -900,8 +900,15 @@ worktree 一律加 `--skip-install`。
 
 第 1 轮那 3 个 flaky 不是用例问题：`CI=true` 下 Playwright 默认 worker 数 = 半数核心，本机 22 核 → 11 个 worker，
 6 个 spec 同时冷启动 dev bundle（每页约 265 个请求，全走软件 WebGL 渲染），dev server 被饿住——trace 里
-`page.goto('/')` 用了 61 s。GitHub 的 ubuntu-latest 是 4 vCPU，默认本来就是 2；`playwright.config.ts` 在 `CI` 下
+`page.goto('/')` 用了 61 s。当时 GitHub 的 ubuntu-latest 是 4 vCPU（公开仓库），默认本来就是 2；`playwright.config.ts` 在 `CI` 下
 钉成 2，让本脚本复现 runner 而不是开发机。
+
+**2026-11-10 起 CI 下改成 1 个 worker、单测超时 120 s。** 仓库是 private，GitHub 给私有仓库的标准 runner
+只有 2 vCPU（公开仓库 4 vCPU；caddy 日志里 `GOMAXPROCS=2` 可证），还要同时扛整套后端栈。2026-11-03 那次还是
+4 vCPU 的时长；到 11-10，每个浏览器 spec 都慢约一倍（textMetrics 8 s → 15 s、audioSession 15 s → 38 s），
+`smoke.spec` 两条（原本 30 s / 51 s）和 `audioDucking`（开机等 `bgm.lobby` 的 10 s，现放到 30 s）全部超时；
+main 上重跑同一 job 也一样挂，不是代码回归。中间试过把 runner 钉到 `ubuntu-24.04`：照样慢，**和镜像无关**，已撤回。
+artifact 存储配额（`Artifact storage quota has been hit`）也是私有仓库才有的，同一个来源。
 
 `test:e2e` 的 1 skipped 仍是 auction 块：它探 `NW_AUCTION_BASE`（默认 `127.0.0.1:18086`）的 `/health`，而栈里的
 auctionsvc 现在虽然起着，却只经 caddy 的 `/auction*` 暴露、没有宿主端口。要把它也收进 CI，候选做法是给这一步传

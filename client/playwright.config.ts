@@ -22,15 +22,17 @@ export default defineConfig({
   // ~30-minute walks) belong to playwright.portrait.config.ts, which owns that list — they cannot
   // run against the CI stack and are not part of this gate.
   testIgnore: LOCAL_STACK_SPECS,
-  timeout: 60_000,
+  // CI runs on GitHub's 2-vCPU private-repo runner, which also hosts the whole backend stack: one
+  // swiftshader page at a time, and twice the local budget (smoke.spec's PvP test alone took 51 s on 4 vCPU).
+  timeout: process.env.CI ? 120_000 : 60_000,
   fullyParallel: false,
-  // CI: pinned to what a GitHub ubuntu-latest runner (4 vCPU) gets by default anyway — Playwright
-  // uses half the cores. Pinned rather than left to the default so scripts/e2e-local.sh (CI=true)
+  // CI: one worker for the 2-vCPU runner (the repo is private; public repos get 4 vCPU, where 2 workers
+  // were fine until 2026-11). Pinned rather than left to the default so scripts/e2e-local.sh (CI=true)
   // replays the runner instead of the dev machine: on a 22-core box the default is 11, and six
   // specs cold-loading the dev bundle at once (~265 requests each, every page rendering through
   // software WebGL) starved the dev server — `page.goto('/')` took 61 s and the first wave timed
   // out, then passed on retry (2026-10-08). Local non-CI runs keep the default.
-  workers: process.env.CI ? 2 : undefined,
+  workers: process.env.CI ? 1 : undefined,
   // One retry in CI only — this test hits a real network/live stack (register/room/matchmaking),
   // so a single transient timing hiccup shouldn't count as a real regression the way it would in
   // the deterministic headless suites. Local runs get zero retries (a real bug should reproduce
