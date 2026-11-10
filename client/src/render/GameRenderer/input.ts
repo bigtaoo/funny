@@ -1,13 +1,9 @@
 // Input domain: drag-to-place, tap-select-then-tap-to-place, and the upgrade-button drag, plus the
 // shared placement-highlight / card-commit logic they both drive. All hit-testing is manual in design
 // space (no PIXI interactive/hitArea). Independent class constructed with `core` (see
-// ../GameRenderer.ts's assembly) — never reaches into EventsPanel (one-directional: events.ts reaches
-// this file's cancelDrag/cancelTapSelect/drag/tapSelect through `core.input`, not the other way).
-//
-// 2026-08-11: converted from the former `InputMixin(Base)` mixin chain to composition — see
-// claudedocs/client-modules.md's split-form priority note. The `update(dt)` override that used to
-// call `super.update(dt)` then run the highlight-refresh accumulator is now a plain `update(dt)`
-// method the outer assembly calls AFTER `core.update(dt)` — same order, no `super` needed.
+// ../GameRenderer.ts's assembly; composition since 2026-08-11, claudedocs/client-modules.md) — never
+// reaches into EventsPanel (events.ts reaches cancelDrag/cancelTapSelect/drag/tapSelect via `core.input`).
+// `update(dt)` is called by the outer assembly AFTER `core.update(dt)`.
 import * as PIXI from 'pixi.js-legacy';
 import { ATTACK_LANES, INK_CAP } from '@nw/engine/config';
 import type { CardDefinition } from '@nw/engine/types';
@@ -65,6 +61,8 @@ export class InputPanel {
   pendingCardDown: { x: number; y: number; handIndex: number } | null = null;
   private downX = 0;
   private downY = 0;
+  /** The press landed on the board with nothing else taking it — a candidate for the tutorial's lane tap. */
+  private boardDown = false;
 
   // Last pointer position while a drag/tap-select is active, so per-tick highlight
   // refreshes (see update()) can recompute without a fresh pointer-move event.
@@ -114,6 +112,7 @@ export class InputPanel {
   handleDown(x: number, y: number): void {
     this.downX = x;
     this.downY = y;
+    this.boardDown = false;
 
     // Tutorial director intercepts taps first: its own buttons (skip / graduation) and, once the
     // graduation card is up, every tap. Otherwise taps pass through so the player can drag cards.
@@ -201,6 +200,7 @@ export class InputPanel {
     }
 
     // Board area while in tap-select: placement handled on handleUp
+    this.boardDown = !this.core.layout.isOutsideBoard(x, y);
   }
 
   handleMove(x: number, y: number): void {
@@ -319,6 +319,15 @@ export class InputPanel {
         this.cancelTapSelect();
         this.commitCardPlay(handIndex, cardType, spellType, col, row);
       }
+      return;
+    }
+
+    // Tutorial unit beat (ONBOARDING_DESIGN §19): a bare tap on the lit lane plays the guided card.
+    if (this.boardDown && this.core.tutorial && !this.core.layout.isOutsideBoard(x, y)) {
+      const col = this.core.layout.screenToCol(x, y), row = this.core.layout.screenToRow(x, y);
+      const slot = this.core.tutorial.tapBoard(col);
+      const card = slot >= 0 ? this.core.localPlayer(this.core.engine.state).hand.slots[slot]?.card : undefined;
+      if (card) this.commitCardPlay(slot, card.cardType, card.spellType, col, row);
     }
   }
 
@@ -372,19 +381,13 @@ export class InputPanel {
   // ── Shared placement logic ─────────────────────────────────────────────────
 
   /**
-   * `sfx.card.invalid` — "费不够/非法出牌" (AUDIO_DESIGN.md §2.1). The one battle cue with no
-   * engine event behind it, which is why it was left out of the events.ts trigger table: an
-   * illegal play is rejected HERE, client-side, and `@nw/engine` is never told it happened
-   * (deliberately — see AUDIO_DESIGN.md §6's architecture line; a "you tried something illegal"
-   * event would be a display concern living in the deterministic sim).
+   * `sfx.card.invalid` — "费不够/非法出牌" (AUDIO_DESIGN.md §2.1). The one battle cue with no engine
+   * event behind it: an illegal play is rejected HERE, client-side, and `@nw/engine` is never told
+   * (deliberately — AUDIO_DESIGN.md §6; it would be a display concern living in the deterministic sim).
    *
-   * Fires at most once per press. Every caller is on a path that has already consumed the
-   * gesture — the drag never starts, the tap-select never latches, the commit returns — so a
-   * player mashing an unaffordable card gets one squeak per press, not a per-frame stream.
-   *
-   * `real` distinguishes "you pressed a card you cannot afford / cannot place there" from
-   * "you pressed an empty hand slot". The latter is not a rejection, it is nothing at all, and
-   * making blank space squeak would teach the player the sound means less than it does.
+   * Fires at most once per press: every caller has already consumed the gesture, so mashing an
+   * unaffordable card gives one squeak per press. `real` = a card you cannot afford / place there; an
+   * empty hand slot is not a rejection, and making blank space squeak would cheapen the sound.
    */
   private rejectPlay(real: boolean, inkShort = false): void {
     if (real) playSfx('sfx.card.invalid');
@@ -397,7 +400,7 @@ export class InputPanel {
     handIndex: number, cardType: CardType, spellType: SpellType | undefined,
     col: number, row: number,
   ): void {
-    // Tutorial: only the guided card is allowed (the unit beat near its lane), aim-assisted onto the target;
+    // Tutorial: only the guided card is allowed, aim-assisted onto the target;
     // anything else is rejected and the director replays the ghost demo (ONBOARDING_DESIGN §11.4).
     if (this.core.tutorial) {
       const cardId = this.core.localPlayer(this.core.engine.state).hand.slots[handIndex]?.card.id ?? '';

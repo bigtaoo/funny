@@ -1,3 +1,6 @@
+import type * as PIXI from 'pixi.js-legacy';
+import type { ILayout } from '../../layout/ILayout';
+
 // Shared by TutorialDirector.ts and panels.ts (claudedocs/client-modules.md "单文件 500 行收敛").
 // 'intro' = opening seconds (engine running, base labels up), 'beat' = the three guided plays,
 // 'free' = after the meteor (ONBOARDING_DESIGN §17.1): every card plays, the remaining waves run and a new
@@ -32,6 +35,31 @@ export interface TutorialIdlePrompt {
   tick?: number;
   /** Real time the prompt was up ('resumed' only). */
   wait_ms?: number;
+}
+
+/** Host hooks, provided by GameRenderer (tutorialHost.ts): view geometry, highlights, engine clock, endgame. */
+export interface TutorialHost {
+  readonly container: PIXI.Container;
+  readonly layout: ILayout;
+  readonly config: TutorialConfig;
+  /** Highlight one unit lane (blue, unit-deploy beat). */
+  highlightUnitLane(col: number): void;
+  /** Highlight one building slot (blue, building-deploy beat). */
+  highlightBuildingLane(col: number): void;
+  /** Clear all board lane highlights. */
+  clearLaneHighlights(): void;
+  /** Design-space center of a hand slot for the local player (used to frame the guided card). */
+  handSlotCenter(index: number): { x: number; y: number };
+  /** Dim every hand card but slot `index` while a prompt is up (§19); null undims them all. */
+  focusHandSlot(index: number | null): void;
+  /** A drag-ghost look-alike of the card in hand slot `index` (the ghost-hand demo), or null. */
+  buildCardGhost(index: number): PIXI.Container | null;
+  /** Scripted victory: WIN banner + stinger. Does NOT end the scene — see finish(). */
+  forceVictory(): void;
+  /** Leave the tutorial as a win (fires the scene's onGameEnd). */
+  finish(): void;
+  /** Skip tutorial: return to lobby (host is responsible for writing tutorial_done). */
+  onSkip(): void;
 }
 
 /** What the scene hands the tutorial director (GameSceneOptions.tutorial). */
@@ -69,5 +97,10 @@ export interface TutorialConfig {
    */
   lastSpawnTick?: number;
   onBeatDone?(info: TutorialBeatDone): void;
+  /**
+   * A guided beat's prompt saw its first touch of a card or the board ('press', once per beat), or a
+   * play was rejected ('reject', every time) — ONBOARDING_DESIGN §19, the beat_unit_press/_reject steps.
+   */
+  onBeatInput?(what: 'press' | 'reject', beat: TutorialBeatDone['beat']): void;
   onIdlePrompt?(info: TutorialIdlePrompt): void;
 }

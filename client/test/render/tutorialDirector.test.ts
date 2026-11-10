@@ -3,7 +3,8 @@
  *
  * Drives TutorialDirector with a hand-built GameState (no engine): the beats freeze only once their
  * setupTick is reached ("move, then freeze"), only the guided card *by id* near its target is let
- * through (aim-assisted onto the target), a wrong drop is counted and starts the ghost demo, the
+ * through (dropped anywhere, aim-assisted onto the target), a wrong drop is counted and starts the
+ * ghost demo, the unit beat also takes a bare tap on its lane and dims the other cards (§19), the
  * meteor anchor is the 2×2 covering the most enemies, and the meteor ends in WIN → graduation card →
  * finish() on the card's button. No "Next" button exists anywhere. In the free fight after the meteor
  * an idle player is frozen on a "play a card" prompt until they play (§17.7).
@@ -89,7 +90,9 @@ function fakeState(handIds: string[]): GameState & { units: FakeUnit[] } {
 
 describe('TutorialDirector', () => {
   let host: TutorialHost & { [k: string]: ReturnType<typeof vi.fn> | unknown };
-  let config: TutorialConfig & { onStep: ReturnType<typeof vi.fn>; onBeatDone: ReturnType<typeof vi.fn> };
+  let config: TutorialConfig & {
+    onStep: ReturnType<typeof vi.fn>; onBeatDone: ReturnType<typeof vi.fn>; onBeatInput: ReturnType<typeof vi.fn>;
+  };
   let director: TutorialDirector;
   let state: ReturnType<typeof fakeState>;
 
@@ -97,7 +100,7 @@ describe('TutorialDirector', () => {
   const runTo = (tick: number): void => { (state as { elapsedTicks: number }).elapsedTicks = tick; frame(); };
 
   beforeEach(() => {
-    config = { ctaLabel: 'Next battle »', teaser: 'First win: +1,000 coins', onStep: vi.fn(), onBeatDone: vi.fn() };
+    config = { ctaLabel: 'Next battle »', teaser: 'First win: +1,000 coins', onStep: vi.fn(), onBeatDone: vi.fn(), onBeatInput: vi.fn() };
     host = {
       container: new PIXI.Container(),
       layout: fakeLayout(),
@@ -106,6 +109,7 @@ describe('TutorialDirector', () => {
       highlightBuildingLane: vi.fn(),
       clearLaneHighlights: vi.fn(),
       handSlotCenter: () => ({ x: 400, y: 1000 }),
+      focusHandSlot: vi.fn(),
       buildCardGhost: () => new PIXI.Container(),
       forceVictory: vi.fn(),
       finish: vi.fn(),
@@ -129,14 +133,41 @@ describe('TutorialDirector', () => {
     expect(director.allowCardPlay('infantry_1', BEATS[0]!.col, 1)).toBeNull();
   });
 
-  it('accepts only the guided card id near its lane, snapped onto the lane; wrong drops are counted', () => {
+  it('accepts only the guided card id, dropped anywhere and snapped onto the lane; wrong cards are counted', () => {
     runTo(BEATS[0]!.setupTick);
     expect(director.allowCardPlay('barracks_1', BEATS[0]!.col, 1)).toBeNull(); // wrong card
-    expect(director.allowCardPlay('infantry_1', BEATS[0]!.col + 3, 1)).toBeNull(); // wrong lane
-    expect(director.allowCardPlay('infantry_1', BEATS[0]!.col - 1, 1)).toEqual({ col: BEATS[0]!.col, row: 1 });
+    expect(config.onBeatInput).toHaveBeenCalledWith('reject', 'unit');
+    expect(director.allowCardPlay('infantry_1', BEATS[0]!.col + 3, 1)).toEqual({ col: BEATS[0]!.col, row: 1 }); // any lane
     frame(); // release
     expect(director.engineFrozen).toBe(false);
-    expect(config.onBeatDone).toHaveBeenCalledWith(expect.objectContaining({ beat: 'unit', wrong_drops: 2, wrong_card: 1, wrong_spot: 1, ghost_shown: true }));
+    expect(config.onBeatDone).toHaveBeenCalledWith(expect.objectContaining({ beat: 'unit', wrong_drops: 1, wrong_card: 1, wrong_spot: 0, ghost_shown: true }));
+  });
+
+  it('unit beat: a bare tap on the lit lane hands back the guided slot; elsewhere or later beats get -1', () => {
+    expect(director.tapBoard(BEATS[0]!.col)).toBe(-1); // no prompt yet
+    runTo(BEATS[0]!.setupTick);
+    expect(director.tapBoard(BEATS[0]!.col + 3)).toBe(-1);
+    expect(config.onBeatInput).toHaveBeenCalledWith('press', 'unit');
+    expect(director.tapBoard(BEATS[0]!.col + 1)).toBe(0); // infantry_1 is slot 0
+    director.allowCardPlay('infantry_1', BEATS[0]!.col, 1); frame();
+    runTo(BEATS[1]!.setupTick);
+    expect(director.tapBoard(BEATS[1]!.col)).toBe(-1); // building beat: drag only
+  });
+
+  it('reports the first touch once per beat, and dims every hand card but the guided one', () => {
+    runTo(BEATS[0]!.setupTick);
+    frame();
+    expect(host.focusHandSlot).toHaveBeenLastCalledWith(0);
+    director.setHoldingCard(true); director.setHoldingCard(false); director.setHoldingCard(true);
+    expect(config.onBeatInput.mock.calls.filter((c) => c[0] === 'press')).toEqual([['press', 'unit']]);
+    director.allowCardPlay('infantry_1', BEATS[0]!.col, 1); frame();
+    expect(host.focusHandSlot).toHaveBeenLastCalledWith(null);
+  });
+
+  it('the unit beat starts the ghost demo at once', () => {
+    runTo(BEATS[0]!.setupTick);
+    frame();
+    expect((director as unknown as { ghostOn: boolean }).ghostOn).toBe(true);
   });
 
   it('a building of the wrong id (barracks) does not pass the tower beat', () => {
@@ -149,7 +180,8 @@ describe('TutorialDirector', () => {
   });
 
   it('starts the ghost demo after the idle threshold, and a held card stops it', () => {
-    runTo(BEATS[0]!.setupTick);
+    runTo(BEATS[0]!.setupTick); director.allowCardPlay('infantry_1', BEATS[0]!.col, 1); frame();
+    runTo(BEATS[1]!.setupTick); // building beat: 2 s threshold
     const ghost = (director as unknown as { ghostOn: boolean });
     frame(1.0);
     expect(ghost.ghostOn).toBe(false);

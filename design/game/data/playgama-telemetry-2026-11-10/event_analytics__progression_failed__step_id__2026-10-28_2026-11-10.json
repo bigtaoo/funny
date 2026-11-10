@@ -1,0 +1,168 @@
+{
+  "request": {
+    "tool": "get_game_telemetry_event_analytics",
+    "dateFrom": "2026-10-28",
+    "dateTo": "2026-11-10",
+    "eventKind": "custom",
+    "eventName": "progression_failed",
+    "fieldName": "step_id"
+  },
+  "response": {
+    "schema_version": "2",
+    "application_id": "cmvsh0a0x0afgfx0h5r76n6wa",
+    "period": {
+      "from": "2026-10-28T00:00:00Z",
+      "to_exclusive": "2026-11-11T00:00:00Z"
+    },
+    "generated_at": "2026-11-10T14:07:22.092958084Z",
+    "analytics": {
+      "event": {
+        "event_kind": "custom",
+        "event_name": "progression_failed",
+        "event_count": 156,
+        "payload_bytes": 61813,
+        "unique_sessions": 87,
+        "unique_users": 80,
+        "first_event_at": "2026-10-28T19:47:44.185Z",
+        "last_event_at": "2026-11-10T11:38:34.342Z"
+      },
+      "fields": [
+        {
+          "field_name": "step_id",
+          "present_count": 156,
+          "unique_sessions": 87,
+          "unique_users": 80,
+          "types": {
+            "null": 0,
+            "number": 0,
+            "string": 156,
+            "boolean": 0,
+            "object": 0,
+            "array": 0,
+            "invalid": 0,
+            "suppressed": 0
+          },
+          "numeric": {
+            "count": 0,
+            "sum": 0
+          },
+          "boolean": {
+            "true": 0,
+            "false": 0
+          },
+          "categorical_cardinality": 15,
+          "values": [
+            {
+              "value_type": "string",
+              "value": "ch1_lv1",
+              "event_count": 58,
+              "unique_sessions": 38,
+              "unique_users": 37
+            },
+            {
+              "value_type": "string",
+              "value": "tutorial",
+              "event_count": 35,
+              "unique_sessions": 35,
+              "unique_users": 35
+            },
+            {
+              "value_type": "string",
+              "value": "pve_ai",
+              "event_count": 15,
+              "unique_sessions": 7,
+              "unique_users": 4
+            },
+            {
+              "value_type": "string",
+              "value": "ch1_lv3",
+              "event_count": 13,
+              "unique_sessions": 10,
+              "unique_users": 10
+            },
+            {
+              "value_type": "string",
+              "value": "ch2_lv3",
+              "event_count": 8,
+              "unique_sessions": 2,
+              "unique_users": 2
+            },
+            {
+              "value_type": "string",
+              "value": "ch1_lv4",
+              "event_count": 7,
+              "unique_sessions": 7,
+              "unique_users": 7
+            },
+            {
+              "value_type": "string",
+              "value": "ch2_lv2",
+              "event_count": 6,
+              "unique_sessions": 2,
+              "unique_users": 2
+            },
+            {
+              "value_type": "string",
+              "value": "ch1_lv5",
+              "event_count": 4,
+              "unique_sessions": 4,
+              "unique_users": 4
+            },
+            {
+              "value_type": "string",
+              "value": "ch2_lv5",
+              "event_count": 2,
+              "unique_sessions": 1,
+              "unique_users": 1
+            },
+            {
+              "value_type": "string",
+              "value": "ch1_lv10",
+              "event_count": 2,
+              "unique_sessions": 1,
+              "unique_users": 1
+            },
+            {
+              "value_type": "string",
+              "value": "ch1_lv2",
+              "event_count": 2,
+              "unique_sessions": 2,
+              "unique_users": 2
+            },
+            {
+              "value_type": "string",
+              "value": "ch1_lv9",
+              "event_count": 1,
+              "unique_sessions": 1,
+              "unique_users": 1
+            },
+            {
+              "value_type": "string",
+              "value": "ch1_lv6",
+              "event_count": 1,
+              "unique_sessions": 1,
+              "unique_users": 1
+            },
+            {
+              "value_type": "string",
+              "value": "ch1_lv7",
+              "event_count": 1,
+              "unique_sessions": 1,
+              "unique_users": 1
+            },
+            {
+              "value_type": "string",
+              "value": "ch1_lv8",
+              "event_count": 1,
+              "unique_sessions": 1,
+              "unique_users": 1
+            }
+          ],
+          "values_approximate": false
+        }
+      ],
+      "fields_truncated": false,
+      "processed_at": "2026-11-10T14:00:28.418Z"
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "request": {
+    "tool": "get_sandbox_traffic"
+  },
+  "response": {
+    "verdict": {
+      "allowed": false,
+      "reason": "PAYMENT_REQUIRED"
+    },
+    "offer": {
+      "kind": "PAID",
+      "available": false,
+      "priceUsd": 20,
+      "budgetUsd": 6,
+      "durationDays": 3,
+      "expectedGameplays": 50,
+      "remainingFreeRuns": 0
+    },
+    "referralOffer": {
+      "available": false,
+      "reason": "NO_REFERRAL_BONUS",
+      "bonusId": null,
+      "availableBonuses": 0,
+      "budgetUsd": 0,
+      "durationDays": 0,
+      "runId": null
+    },
+    "hasCompletedRun": true,
+    "current": null,
+    "runs": [
+      {
+        "id": "cmvu039yu04uimc0hvo0jwifj",
+        "kind": "FREE",
+        "status": "FINISHED",
+        "creativeCount": 20,
+        "budgetUsd": 12,
+        "spentRatio": 0.34845583333333335,
+        "spentFinal": false,
+        "goalProgress": 1,
+        "startsAt": "2026-10-29T20:33:20.609Z",
+        "endsAt": "2026-11-13T08:48:24.373Z",
+        "createdAt": "2026-10-29T20:33:20.694Z",
+        "failureReason": null,
+        "postUrls": [
+          "https://x.com/gamestaoo/status/2115904779385774393?a=im4OW7oAf7bZka87sHk&s=20",
+          "https://x.com/gamestaoo/status/2120076050436850120?a=vrVXNhRMQzdkfYspqH0&s=20"
+        ]
+      },
+      {
+        "id": "cmvsjyruz0cnofx0h8sk1a2zo",
+        "kind": "FREE",
+        "status": "FINISHED",
+        "creativeCount": 20,
+        "budgetUsd": 3,
+        "spentRatio": 0.05816966666666667,
+        "spentFinal": true,
+        "goalProgress": 0.0325,
+        "startsAt": "2026-10-28T20:14:10.523Z",
+        "endsAt": "2026-10-29T20:14:10.523Z",
+        "createdAt": "2026-10-28T20:14:10.571Z",
+        "failureReason": null,
+        "postUrls": []
+      }
+    ]
+  }
+}

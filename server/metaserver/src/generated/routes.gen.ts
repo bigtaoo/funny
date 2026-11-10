@@ -1675,6 +1675,8 @@ const QUERY_SCHEMAS: Record<string, unknown> = {
           "alive_60s",
           "tutorial_start",
           "beat_unit",
+          "beat_unit_press",
+          "beat_unit_reject",
           "beat_building",
           "beat_spell",
           "graduate",

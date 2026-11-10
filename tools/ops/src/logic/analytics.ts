@@ -105,7 +105,7 @@ export const ONBOARDING_LABELS: Record<string, string> = {
 /** Human-readable labels for tutorial step-funnel keys (must match TUTORIAL_ORDERED_KEYS in analyticsvc). */
 export const TUTORIAL_LABELS: Record<string, string> = {
   tutorial_start: 'Started tutorial',
-  beat_unit: 'Beat: deploy unit', beat_building: 'Beat: deploy building', beat_spell: 'Beat: cast spell',
+  beat_unit: 'Beat: deploy unit', beat_unit_press: 'Beat 1: touched a card or the board', beat_unit_reject: 'Beat 1: play rejected', beat_building: 'Beat: deploy building', beat_spell: 'Beat: cast spell',
   graduate: 'Graduation card',
   tutorial_complete: 'Finished tutorial',
 };

@@ -1,0 +1,98 @@
+{
+  "request": {
+    "tool": "get_game_telemetry_event_analytics",
+    "dateFrom": "2026-10-28",
+    "dateTo": "2026-11-10",
+    "eventKind": "custom",
+    "eventName": "tutorial_step",
+    "fieldName": "step_id"
+  },
+  "response": {
+    "schema_version": "2",
+    "application_id": "cmvsh0a0x0afgfx0h5r76n6wa",
+    "period": {
+      "from": "2026-10-28T00:00:00Z",
+      "to_exclusive": "2026-11-11T00:00:00Z"
+    },
+    "generated_at": "2026-11-10T14:07:22.084495298Z",
+    "analytics": {
+      "event": {
+        "event_kind": "custom",
+        "event_name": "tutorial_step",
+        "event_count": 733,
+        "payload_bytes": 139413,
+        "unique_sessions": 282,
+        "unique_users": 244,
+        "first_event_at": "2026-10-28T19:45:57.309Z",
+        "last_event_at": "2026-11-10T11:41:09.835Z"
+      },
+      "fields": [
+        {
+          "field_name": "step_id",
+          "present_count": 733,
+          "unique_sessions": 282,
+          "unique_users": 244,
+          "types": {
+            "null": 0,
+            "number": 0,
+            "string": 733,
+            "boolean": 0,
+            "object": 0,
+            "array": 0,
+            "invalid": 0,
+            "suppressed": 0
+          },
+          "numeric": {
+            "count": 0,
+            "sum": 0
+          },
+          "boolean": {
+            "true": 0,
+            "false": 0
+          },
+          "categorical_cardinality": 5,
+          "values": [
+            {
+              "value_type": "string",
+              "value": "beat_unit",
+              "event_count": 282,
+              "unique_sessions": 282,
+              "unique_users": 244
+            },
+            {
+              "value_type": "string",
+              "value": "beat_building",
+              "event_count": 131,
+              "unique_sessions": 131,
+              "unique_users": 131
+            },
+            {
+              "value_type": "string",
+              "value": "beat_spell",
+              "event_count": 123,
+              "unique_sessions": 123,
+              "unique_users": 123
+            },
+            {
+              "value_type": "string",
+              "value": "graduate",
+              "event_count": 111,
+              "unique_sessions": 111,
+              "unique_users": 111
+            },
+            {
+              "value_type": "string",
+              "value": "free_won",
+              "event_count": 86,
+              "unique_sessions": 86,
+              "unique_users": 86
+            }
+          ],
+          "values_approximate": false
+        }
+      ],
+      "fields_truncated": false,
+      "processed_at": "2026-11-10T14:00:28.418Z"
+    }
+  }
+}

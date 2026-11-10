@@ -212,6 +212,8 @@ export function drawHelp(host: PanelHost, page: Page, col: Column): void {
 export function drawAccount(host: PanelHost, page: Page, col: Column): void {
   const { cb } = host;
   if (!cb.offline && !cb.onLogout && !cb.onLinkPortalAccount) return;
+  // Offline with no login screen (an offline-only portal build): "log in for…" would be a dead end.
+  if (cb.offline && !cb.onLogin) return;
   section(page, col, t('settings.account'), (sec) => {
     if (cb.offline) {
       sec.row({

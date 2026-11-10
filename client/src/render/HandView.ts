@@ -6,6 +6,7 @@ import { createCardSlot, resetCardSlot, configureSlot, drawAfford, updateRefresh
 
 const CARD_LIFT            = 14;
 const FLASH_DURATION_MS    = 250;
+const FOCUS_DIM_ALPHA      = 0.35;
 
 // Card art URLs (unit / building / spell) and key resolution are centralised in ./cardArt, shared with the collection page.
 //
@@ -26,6 +27,8 @@ export class HandView {
 
   private slots:         PIXI.Container[] = [];
   private selectedIndex: number | null    = null;
+  /** Tutorial prompt (ONBOARDING_DESIGN §19): every other slot is dimmed; null = none dimmed. */
+  private focusIndex:    number | null    = null;
   private lastSyncKey:   string           = '';
   private artTextures    = new Map<string, PIXI.Texture>();
 
@@ -84,7 +87,7 @@ export class HandView {
     const hand    = player.hand.slots;
     const syncKey = hand.map((s, i) =>
       `${i}:${s?.card.id ?? 'x'}:${s?.refreshRemainingTicks ?? 0}:${this.selectedIndex === i}`
-    ).join('|') + `|${player.ink}`;
+    ).join('|') + `|${player.ink}|${this.focusIndex}`;
 
     if (syncKey === this.lastSyncKey) return;
     this.lastSyncKey = syncKey;
@@ -148,6 +151,7 @@ export class HandView {
         }
       }
 
+      slot.alpha = this.focusIndex === null || this.focusIndex === i ? 1 : FOCUS_DIM_ALPHA;
       slot.x = this.startX + i * (cw + cm);
       slot.y = this.baseY - (isSelected ? CARD_LIFT : 0);
     });
@@ -180,6 +184,13 @@ export class HandView {
 
   setSelectedCard(index: number | null): void {
     this.selectedIndex = index;
+    this.lastSyncKey = '';
+  }
+
+  /** Dim every slot but `index` (the tutorial's guided card); null undims them all. */
+  setFocusCard(index: number | null): void {
+    if (this.focusIndex === index) return;
+    this.focusIndex = index;
     this.lastSyncKey = '';
   }
 
