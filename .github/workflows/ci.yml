@@ -841,7 +841,9 @@ jobs:
   # read by server/docker-compose.ci.yml) — keep the two in step when a step changes here.
   e2e:
     name: full-link E2E (live stack)
-    runs-on: ubuntu-latest
+    # Pinned: on ubuntu-26.04 (ubuntu-latest since 2026-11) every Playwright browser spec runs ~2x
+    # slower under swiftshader WebGL, and smoke.spec / audioDucking.spec blow their 60 s timeout.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       # CI uses fixed weak keys (the stack is ephemeral and not exposed to the public internet). Production injects strong random strings via .env.
