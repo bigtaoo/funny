@@ -903,6 +903,11 @@ worktree 一律加 `--skip-install`。
 `page.goto('/')` 用了 61 s。GitHub 的 ubuntu-latest 是 4 vCPU，默认本来就是 2；`playwright.config.ts` 在 `CI` 下
 钉成 2，让本脚本复现 runner 而不是开发机。
 
+**e2e job 的 runner 钉在 `ubuntu-24.04`（2026-11-10）。** `ubuntu-latest` 这时切到了 `ubuntu-26.04`，上面每个浏览器
+spec 都慢约一倍（textMetrics 8 s → 15 s、audioSession 15 s → 38 s），`smoke.spec` 两条（原本 30 s / 51 s）和
+`audioDucking` 撞 60 s 超时——在 main 上重跑同一 job 也一样挂，不是代码回归。以后要放开回 `ubuntu-latest`，先对比
+每个 spec 的耗时；判断是不是 runner 变了，看 job 日志开头 `Runner Image` 段的 `Image:` 行。
+
 `test:e2e` 的 1 skipped 仍是 auction 块：它探 `NW_AUCTION_BASE`（默认 `127.0.0.1:18086`）的 `/health`，而栈里的
 auctionsvc 现在虽然起着，却只经 caddy 的 `/auction*` 暴露、没有宿主端口。要把它也收进 CI，候选做法是给这一步传
 `NW_AUCTION_BASE=http://localhost:18088`——但 caddy 的 `/health` 路由的是 worldsvc，探针要随之改，**未做**。
