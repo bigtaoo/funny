@@ -134,6 +134,15 @@ describe('PlaygamaTelemetry tutorial', () => {
     expect(last('progression_completed')).toMatchObject({ step_id: 'tutorial', step_index: 0, duration_sec: 25 });
   });
 
+  it('forwards each beat\'s outcome as tutorial_beat_done', () => {
+    const t = make();
+    t.onEvent('tutorial_beat_done', {
+      level_id: 'ch0_tutorial', beat: 'unit', idle_ms: 4200, ghost_shown: true, wrong_drops: 1, wrong_card: 1, wrong_spot: 0,
+    }, 'event');
+    expect(last('tutorial_beat_done')).toMatchObject({ beat: 'unit', idle_ms: 4200, ghost_shown: true, wrong_card: 1, wrong_spot: 0 });
+    expect(last('tutorial_beat_done')).not.toHaveProperty('level_id');
+  });
+
   it('a skip fails the tutorial run as skipped; a resume skip has no run to close', () => {
     const t = make();
     t.onEvent('tutorial_start', {}, 'event');

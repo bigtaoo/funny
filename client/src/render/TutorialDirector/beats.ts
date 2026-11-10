@@ -45,9 +45,11 @@ export function beatText(kind: BeatKind): { title: string; body: string; done: s
 
 /**
  * Seconds of no card touch before the ghost-hand demo starts, per beat (§11.4). The building beat
- * went 4 → 2 s (§15.7): on CrazyGames it lost the most players of the three.
+ * went 4 → 2 s (§15.7): on CrazyGames it lost the most players of the three. The unit beat went
+ * 2 → 0 s (§19): on Playgama most players who stalled there never touched anything and left within
+ * seconds of the prompt.
  */
-export const IDLE_GHOST_SEC = [2, 2, 4];
+export const IDLE_GHOST_SEC = [0, 2, 4];
 /** Ghost-hand loop: glide, then hold on the target. */
 export const GHOST_MOVE_SEC = 1.2;
 export const GHOST_HOLD_SEC = 0.6;
@@ -85,8 +87,8 @@ export const GRAD_POP_SEC = 0.25;
 export const SHAKE_SEC = 0.35;
 export const SHAKE_AMP = 9;
 /**
- * The unit beat's drop zone: a drop this many lanes off the guided lane still counts (and is snapped
- * onto it) — that beat teaches lanes. The building and spell beats take the guided card dropped anywhere
- * and snap it onto the target (§17.9: ~60% wrong drops even with a two-lane zone).
+ * The unit beat's bare-tap zone (§19): a tap with no card selected this many lanes off the lit lane
+ * plays the guided card. Drops need no zone — every beat takes its guided card dropped anywhere on the
+ * board and snaps it onto the target (§17.9 for the building/spell beats, §19 for the unit beat).
  */
-export const LANE_SNAP_COLS = 1;
+export const LANE_TAP_COLS = 1;

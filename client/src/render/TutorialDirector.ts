@@ -3,11 +3,11 @@ import { GamePhase, type GameState } from '../game';
 import { toFp } from '@nw/engine/math/fixed';
 import { ILayout, Rect } from '../layout/ILayout';
 import { t } from '../i18n';
-import type { Phase, TutorialConfig } from './TutorialDirector/types';
+import type { Phase, TutorialHost } from './TutorialDirector/types';
 import { buildLayers, drawStrip, clearStrip, type PanelHost } from './TutorialDirector/panels';
 import { BEATS, BEAT_STEP_KEY, beatText, type BeatSpec } from './TutorialDirector/beats';
 import {
-  IDLE_GHOST_SEC, BASE_LABEL_HOLD_SEC, BASE_LABEL_FADE_SEC, FEEDBACK_SEC, STRIP_FADE_SEC, FINALE_PAUSE_SEC, FREE_SETTLE_TICKS, FREE_IDLE_PROMPT_SEC, FREE_IDLE_GHOST_SEC, NEW_CARD_CALLOUT_SEC, TUTORIAL_NEW_CARD, SHAKE_SEC, SHAKE_AMP, LANE_SNAP_COLS,
+  IDLE_GHOST_SEC, BASE_LABEL_HOLD_SEC, BASE_LABEL_FADE_SEC, FEEDBACK_SEC, STRIP_FADE_SEC, FINALE_PAUSE_SEC, FREE_SETTLE_TICKS, FREE_IDLE_PROMPT_SEC, FREE_IDLE_GHOST_SEC, NEW_CARD_CALLOUT_SEC, TUTORIAL_NEW_CARD, SHAKE_SEC, SHAKE_AMP, LANE_TAP_COLS,
 } from './TutorialDirector/beats';
 import { bestMeteorAnchor, beatTargetPoint, meteorAnchorCenter, stripAvoidRects } from './TutorialDirector/geometry';
 import { dispatchHit } from '../ui/hits';
@@ -15,7 +15,7 @@ import { drawSlotRing, drawTargetRing, fillGhostLayer, poseGhost, GHOST_LOOP_SEC
 import { pickIdleHint } from './TutorialDirector/idleHint';
 import { Graduation } from './TutorialDirector/graduation';
 
-export type { TutorialConfig, TutorialBeatDone, TutorialIdlePrompt } from './TutorialDirector/types';
+export type { TutorialConfig, TutorialBeatDone, TutorialIdlePrompt, TutorialHost } from './TutorialDirector/types';
 
 /**
  * TutorialDirector — presentation-layer orchestrator for the tutorial level `ch0_tutorial`
@@ -26,46 +26,21 @@ export type { TutorialConfig, TutorialBeatDone, TutorialIdlePrompt } from './Tut
  * floor clamp (§3.5). Engine determinism, replay and referee are unaffected: the only thing it does
  * to a play is aim-assist the target of the guided card before the normal `play_card` goes out.
  *
- * Flow (no "Next" buttons anywhere, §11.2): the battle is live from tick 0 (`YOU` / `ENEMY` on the
- * bases); each of the three beats runs the engine to its `setupTick`, freezes on one instruction line
- * until the guided card lands, then runs on while the next beat's enemies arrive — no dead waits
- * (§11.2 rules 5–6; ticks tuned headless, see beats.ts). After the meteor the fight carries on
- * (§17.1, 'free'): every card plays, the level's later waves arrive, and the card its `cardUnlocks`
- * hands out gets a callout once it reaches the hand. A player who stops playing there is frozen on a
- * "play a card" prompt (§17.7) until they play again, so nobody idles into a win. The engine's own
- * `survive` win ends it: WIN stamp, then out — through the graduation card only when that card
- * carries the analytics notice.
+ * Flow (no "Next" buttons, §11.2): the battle is live from tick 0; each beat runs the engine to its
+ * `setupTick`, freezes on one instruction line until the guided card lands, then runs on while the next
+ * beat's enemies arrive (ticks tuned headless, see beats.ts). After the meteor the fight is free (§17.1):
+ * every card plays, a mid-fight unlock gets a callout, and an idle player is frozen on a "play a card"
+ * prompt (§17.7). The engine's `survive` win ends it: WIN stamp, then out — through the graduation
+ * card only when that card carries the analytics notice.
  *
  * Idle escalation (§11.4) — never plays for the player: breathing card frame + lit target from the
- * first frame; after IDLE_GHOST_SEC[beat] without touching a card a ghost card glides from the hand
- * to the target on a loop; a wrong drop (wrong card or wrong place) plays the ghost immediately.
+ * first frame, the other hand cards dimmed (§19); after IDLE_GHOST_SEC[beat] without touching a card
+ * (0 s on the unit beat, §19) a ghost card glides from the hand to the target on a loop; a wrong drop
+ * plays the ghost immediately.
  *
  * Never-fail: no threats while frozen, every beat's enemies are weak (`enemyScale.hp`), and base HP
  * is clamped from below as a host fallback.
  */
-
-// ── Host hooks: provided by GameRenderer — view geometry, highlights, engine clock, endgame. ───
-export interface TutorialHost {
-  readonly container: PIXI.Container;
-  readonly layout: ILayout;
-  readonly config: TutorialConfig;
-  /** Highlight one unit lane (blue, unit-deploy beat). */
-  highlightUnitLane(col: number): void;
-  /** Highlight one building slot (blue, building-deploy beat). */
-  highlightBuildingLane(col: number): void;
-  /** Clear all board lane highlights. */
-  clearLaneHighlights(): void;
-  /** Design-space center of a hand slot for the local player (used to frame the guided card). */
-  handSlotCenter(index: number): { x: number; y: number };
-  /** A drag-ghost look-alike of the card in hand slot `index` (the ghost-hand demo), or null. */
-  buildCardGhost(index: number): PIXI.Container | null;
-  /** Scripted victory: WIN banner + stinger. Does NOT end the scene — see finish(). */
-  forceVictory(): void;
-  /** Leave the tutorial as a win (fires the scene's onGameEnd). */
-  finish(): void;
-  /** Skip tutorial: return to lobby (host is responsible for writing tutorial_done). */
-  onSkip(): void;
-}
 
 // Base never falls: clamp HP to this floor when it drops below (§3.5 fallback).
 const NEVER_FAIL_BASE_FLOOR = 1;
@@ -107,6 +82,8 @@ export class TutorialDirector {
   private ghostShown = false;
   private wrongCards = 0;
   private wrongSpots = 0;
+  /** The player touched a card or the board during this beat's prompt (beat_unit_press, §19). */
+  private pressed = false;
 
   // Ghost-hand demo.
   private ghostOn = false;
@@ -158,8 +135,27 @@ export class TutorialDirector {
 
   /** GameRenderer: a hand card was pressed (drag start / tap-select) or let go. */
   setHoldingCard(holding: boolean): void {
+    if (holding && !this.holdingCard) this.notePress();
     this.holdingCard = holding;
     if (holding) { this.idleSec = 0; this.setGhost(false); }
+  }
+
+  /**
+   * GameRenderer: a bare board tap (no card selected). On the unit beat a tap on the lit lane plays the
+   * guided card (§19) — returns its hand slot for GameRenderer to commit, else -1.
+   */
+  tapBoard(col: number): number {
+    if (this.phase !== 'beat' || !this.prompting || this.pendingRelease) return -1;
+    this.notePress();
+    const beat = BEATS[this.beatIndex]!;
+    return beat.kind === 'unit' && Math.abs(col - beat.col) <= LANE_TAP_COLS ? this.slotIndex : -1;
+  }
+
+  /** First touch of a card or the board during a guided beat's prompt (not the free-phase idle prompt). */
+  private notePress(): void {
+    if (this.phase !== 'beat' || !this.prompting || this.pressed) return;
+    this.pressed = true;
+    this.host.config.onBeatInput?.('press', BEATS[this.beatIndex]!.kind);
   }
 
   /** GameRenderer: a drag / tap-select just cleared the board highlights — re-light the target. */
@@ -170,9 +166,9 @@ export class TutorialDirector {
   /**
    * Called by GameRenderer.commitCardPlay: the (possibly aim-assisted) target to play the card at, or null
    * to reject. Outside a prompt every play is rejected; inside one only the guided card itself (by id —
-   * barracks is a building too, haste a spell too) is accepted and snapped onto its target (unit beat
-   * within LANE_SNAP_COLS of its lane, building/spell beats from anywhere, §17.9); anything else is a wrong
-   * drop and plays the ghost demo straight away (§11.4). In the free phase every play goes and lifts the idle prompt.
+   * barracks is a building too, haste a spell too) is accepted, dropped anywhere on the board, and snapped
+   * onto its target (§17.9, the unit beat since §19); anything else is a wrong drop and plays the ghost
+   * demo straight away (§11.4). In the free phase every play goes and lifts the idle prompt.
    */
   allowCardPlay(cardId: string, col: number, row: number): { col: number; row: number } | null {
     if (this.phase === 'free') {
@@ -183,7 +179,9 @@ export class TutorialDirector {
     if (!this.prompting || this.pendingRelease) return null;
     const target = this.snapCardPlay(cardId, col, row);
     if (!target) {
-      if (cardId === BEATS[this.beatIndex]!.cardId) this.wrongSpots++; else this.wrongCards++;
+      const beat = BEATS[this.beatIndex]!;
+      if (cardId === beat.cardId) this.wrongSpots++; else this.wrongCards++;
+      this.host.config.onBeatInput?.('reject', beat.kind);
       this.holdingCard = false;
       this.setGhost(true);
       return null;
@@ -203,8 +201,7 @@ export class TutorialDirector {
     const beat = BEATS[this.beatIndex]!;
     if (cardId !== beat.cardId) return null;
     if (beat.kind === 'spell') return this.meteorAnchor;
-    if (beat.kind === 'building') return { col: beat.col, row };
-    return Math.abs(col - beat.col) <= LANE_SNAP_COLS ? { col: beat.col, row } : null;
+    return { col: beat.col, row };
   }
 
   // ── Per-frame (end of GameRenderer.update): clock control, never-fail clamp, state machine, anims ──
@@ -259,6 +256,7 @@ export class TutorialDirector {
     this.slotIndex = state.bottomPlayer.hand.slots.findIndex((s) => s?.card.id === beat.cardId);
     if (beat.kind === 'spell') this.meteorAnchor = bestMeteorAnchor(state);
     this.animateRings(beat);
+    this.host.focusHandSlot(this.slotIndex >= 0 ? this.slotIndex : null);
     if (!this.holdingCard) {
       if (this.highlightDirty) { this.highlightTarget(beat); this.highlightDirty = false; }
       this.idleSec += dt;
@@ -272,6 +270,7 @@ export class TutorialDirector {
     this.phase = 'beat';
     this.promptAt = this.time;
     this.wrongCards = this.wrongSpots = 0;
+    this.pressed = false;
     this.raisePrompt(state, beat);
     const text = beatText(beat.kind);
     this.showStrip(text.title, text.body, Infinity);
@@ -296,6 +295,7 @@ export class TutorialDirector {
     this.prompting = false;
     this.engineFrozen = false;
     this.setGhost(false);
+    this.host.focusHandSlot(null);
     this.host.clearLaneHighlights();
     this.ui.slotRing.visible = false;
     this.ui.clusterRing.visible = false;

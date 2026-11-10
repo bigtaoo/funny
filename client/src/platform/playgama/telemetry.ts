@@ -105,6 +105,19 @@ export class PlaygamaTelemetry {
         });
         return;
       }
+      case 'tutorial_beat_done': {
+        // How each guided beat went (ONBOARDING_DESIGN §19): time to the drop, demo shown, wrong drops.
+        const beat = str(props['beat']);
+        if (!beat) return;
+        this.send('tutorial_beat_done', {
+          beat,
+          idle_ms: num(props['idle_ms']) ?? 0,
+          ghost_shown: props['ghost_shown'] === true,
+          wrong_card: num(props['wrong_card']) ?? 0,
+          wrong_spot: num(props['wrong_spot']) ?? 0,
+        });
+        return;
+      }
       case 'tutorial_complete':
         this.send('tutorial_completed', { skipped: false, at_step: this.tutorial?.lastStep ?? 'none' });
         this.endRun(true, {});

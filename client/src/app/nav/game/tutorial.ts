@@ -116,6 +116,10 @@ export function createTutorialNav(ctx: AppCtx): TutorialNav {
         onBeatDone(info) {
           analytics.track('tutorial_beat_done', { level_id: TUTORIAL_LEVEL_ID, ...info });
         },
+        // Beat 1 only (ONBOARDING_DESIGN §19): did a stalled player touch anything, and was a play refused.
+        onBeatInput(what, beat) {
+          if (beat === 'unit') analytics.countAnonymousFunnelStep(what === 'press' ? 'beat_unit_press' : 'beat_unit_reject');
+        },
         onIdlePrompt(info) {
           analytics.track('tutorial_idle_prompt', { level_id: TUTORIAL_LEVEL_ID, ...info });
           analytics.countAnonymousFunnelStep(info.outcome === 'shown' ? 'free_idle_prompt' : 'free_idle_resume');
