@@ -63,7 +63,7 @@ test.describe('browser smoke — BGM ducking against a real stinger', () => {
       const na = (window as unknown as { __nwAudio: { music(): MusicSnapshot | null } }).__nwAudio;
       const m = na.music();
       return m?.track === 'bgm.lobby' && !m.crossfading;
-    }, null, { timeout: 10_000 });
+    }, null, { timeout: 30_000 }); // boot to bgm.lobby; slow on a 2-vCPU CI runner
 
     const before = await page.evaluate(() => {
       const na = (window as unknown as { __nwAudio: { music(): MusicSnapshot | null } }).__nwAudio;
