@@ -849,7 +849,7 @@ CG / 门户构建（`entryNoticeOnly`）上新访客的路径：
 
 ### 19.1 数据
 
-Playgama 遥测（`get_game_telemetry_session_facts`，抽 100 个到过 `beat_unit` 的会话）：
+Playgama 遥测（`get_game_telemetry_session_facts`，抽 100 个到过 `beat_unit` 的会话；原始返回存在 [`data/playgama-telemetry-2026-11-10/`](data/playgama-telemetry-2026-11-10/README.md)）：
 
 - 61 个到了 `beat_building`，1 个跳过，**38 个停在第 1 拍**。
 - 这 38 个里 23 个**一次输入都没有**（没有 `first_input`），15 个碰过屏幕但没放成。只有 4 个是手机。

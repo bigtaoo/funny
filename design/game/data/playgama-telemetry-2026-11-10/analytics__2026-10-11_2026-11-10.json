@@ -1,0 +1,621 @@
+{
+  "request": {
+    "tool": "get_game_telemetry_analytics",
+    "dateFrom": "2026-10-11",
+    "dateTo": "2026-11-10",
+    "eventLimit": 100
+  },
+  "response": {
+    "schema_version": "2",
+    "application_id": "cmvsh0a0x0afgfx0h5r76n6wa",
+    "period": {
+      "from": "2026-10-11T00:00:00Z",
+      "to_exclusive": "2026-11-11T00:00:00Z"
+    },
+    "generated_at": "2026-11-10T14:06:59.294810937Z",
+    "overview": {
+      "event_count": 9066,
+      "payload_bytes": 1361589,
+      "unique_sessions": 529,
+      "unique_users": 356,
+      "event_type_count": 58,
+      "top_events": [
+        {
+          "event_kind": "standard",
+          "event_name": "core_ping",
+          "event_count": 1226,
+          "payload_bytes": 0,
+          "unique_sessions": 182,
+          "unique_users": 157,
+          "first_event_at": "2026-10-28T19:45:57.309Z",
+          "last_event_at": "2026-11-10T12:44:43.28Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "performance_sample",
+          "event_count": 883,
+          "payload_bytes": 504832,
+          "unique_sessions": 160,
+          "unique_users": 144,
+          "first_event_at": "2026-10-28T19:46:23.813Z",
+          "last_event_at": "2026-11-10T09:39:45.331Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "tutorial_step",
+          "event_count": 733,
+          "payload_bytes": 139413,
+          "unique_sessions": 282,
+          "unique_users": 244,
+          "first_event_at": "2026-10-28T19:45:57.309Z",
+          "last_event_at": "2026-11-10T11:41:09.835Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "progression_started",
+          "event_count": 711,
+          "payload_bytes": 134090,
+          "unique_sessions": 406,
+          "unique_users": 303,
+          "first_event_at": "2026-10-28T19:45:57.309Z",
+          "last_event_at": "2026-11-10T11:32:09.204Z"
+        },
+        {
+          "event_kind": "standard",
+          "event_name": "core_session_end",
+          "event_count": 607,
+          "payload_bytes": 0,
+          "unique_sessions": 502,
+          "unique_users": 335,
+          "first_event_at": "2026-10-28T19:47:28.97Z",
+          "last_event_at": "2026-11-10T13:41:07.856Z"
+        },
+        {
+          "event_kind": "standard",
+          "event_name": "core_initialization_started",
+          "event_count": 529,
+          "payload_bytes": 0,
+          "unique_sessions": 529,
+          "unique_users": 356,
+          "first_event_at": "2026-10-28T19:45:57.309Z",
+          "last_event_at": "2026-11-10T12:44:12.392Z"
+        },
+        {
+          "event_kind": "standard",
+          "event_name": "platform_message_game_ready",
+          "event_count": 442,
+          "payload_bytes": 0,
+          "unique_sessions": 442,
+          "unique_users": 318,
+          "first_event_at": "2026-10-28T19:45:57.309Z",
+          "last_event_at": "2026-11-10T12:43:39.584Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "loaded_desktop",
+          "event_count": 403,
+          "payload_bytes": 51176,
+          "unique_sessions": 403,
+          "unique_users": 294,
+          "first_event_at": "2026-10-28T19:45:57.309Z",
+          "last_event_at": "2026-11-10T12:43:39.584Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "tutorial_start",
+          "event_count": 392,
+          "payload_bytes": 49668,
+          "unique_sessions": 392,
+          "unique_users": 303,
+          "first_event_at": "2026-10-28T19:45:57.309Z",
+          "last_event_at": "2026-11-10T11:32:09.204Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "beat_unit",
+          "event_count": 282,
+          "payload_bytes": 35712,
+          "unique_sessions": 282,
+          "unique_users": 244,
+          "first_event_at": "2026-10-28T19:45:57.309Z",
+          "last_event_at": "2026-11-10T11:41:09.835Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "progression_completed",
+          "event_count": 233,
+          "payload_bytes": 103053,
+          "unique_sessions": 92,
+          "unique_users": 87,
+          "first_event_at": "2026-10-28T19:46:23.813Z",
+          "last_event_at": "2026-11-10T09:09:21.138Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "first_input",
+          "event_count": 205,
+          "payload_bytes": 31255,
+          "unique_sessions": 205,
+          "unique_users": 185,
+          "first_event_at": "2026-10-28T19:45:57.309Z",
+          "last_event_at": "2026-11-10T09:22:28.37Z"
+        },
+        {
+          "event_kind": "standard",
+          "event_name": "gameplay_30s",
+          "event_count": 163,
+          "payload_bytes": 0,
+          "unique_sessions": 163,
+          "unique_users": 145,
+          "first_event_at": "2026-10-28T19:46:23.813Z",
+          "last_event_at": "2026-11-10T12:43:39.584Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "progression_failed",
+          "event_count": 156,
+          "payload_bytes": 61813,
+          "unique_sessions": 87,
+          "unique_users": 80,
+          "first_event_at": "2026-10-28T19:47:44.185Z",
+          "last_event_at": "2026-11-10T11:38:34.342Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "alive_60s",
+          "event_count": 135,
+          "payload_bytes": 16986,
+          "unique_sessions": 135,
+          "unique_users": 122,
+          "first_event_at": "2026-10-28T19:46:53.891Z",
+          "last_event_at": "2026-11-10T11:38:34.342Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "beat_building",
+          "event_count": 131,
+          "payload_bytes": 16474,
+          "unique_sessions": 131,
+          "unique_users": 131,
+          "first_event_at": "2026-10-28T19:45:57.309Z",
+          "last_event_at": "2026-11-10T09:06:05.666Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "beat_spell",
+          "event_count": 123,
+          "payload_bytes": 15465,
+          "unique_sessions": 123,
+          "unique_users": 123,
+          "first_event_at": "2026-10-28T19:45:57.309Z",
+          "last_event_at": "2026-11-10T09:06:39.976Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "active_60s",
+          "event_count": 122,
+          "payload_bytes": 15333,
+          "unique_sessions": 122,
+          "unique_users": 109,
+          "first_event_at": "2026-10-28T19:46:53.891Z",
+          "last_event_at": "2026-11-10T09:23:12.383Z"
+        },
+        {
+          "event_kind": "standard",
+          "event_name": "gameplay_60s",
+          "event_count": 120,
+          "payload_bytes": 0,
+          "unique_sessions": 120,
+          "unique_users": 107,
+          "first_event_at": "2026-10-28T19:46:53.891Z",
+          "last_event_at": "2026-11-10T09:23:12.383Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "graduate",
+          "event_count": 111,
+          "payload_bytes": 13953,
+          "unique_sessions": 111,
+          "unique_users": 111,
+          "first_event_at": "2026-10-28T19:45:57.309Z",
+          "last_event_at": "2026-11-10T09:06:39.976Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv1_start",
+          "event_count": 101,
+          "payload_bytes": 12689,
+          "unique_sessions": 101,
+          "unique_users": 99,
+          "first_event_at": "2026-10-28T19:46:23.813Z",
+          "last_event_at": "2026-11-10T09:07:04.274Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "tutorial_completed",
+          "event_count": 99,
+          "payload_bytes": 16093,
+          "unique_sessions": 99,
+          "unique_users": 99,
+          "first_event_at": "2026-10-28T19:46:23.813Z",
+          "last_event_at": "2026-11-10T09:07:04.274Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv1_play_hint",
+          "event_count": 90,
+          "payload_bytes": 11312,
+          "unique_sessions": 90,
+          "unique_users": 88,
+          "first_event_at": "2026-10-28T19:46:23.813Z",
+          "last_event_at": "2026-11-10T09:04:58.872Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "free_won",
+          "event_count": 86,
+          "payload_bytes": 10803,
+          "unique_sessions": 86,
+          "unique_users": 86,
+          "first_event_at": "2026-10-28T19:46:23.813Z",
+          "last_event_at": "2026-11-10T09:07:04.274Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "tutorial_complete",
+          "event_count": 86,
+          "payload_bytes": 10803,
+          "unique_sessions": 86,
+          "unique_users": 86,
+          "first_event_at": "2026-10-28T19:46:23.813Z",
+          "last_event_at": "2026-11-10T09:07:04.274Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "free_idle_prompt",
+          "event_count": 73,
+          "payload_bytes": 9185,
+          "unique_sessions": 73,
+          "unique_users": 73,
+          "first_event_at": "2026-10-29T13:21:42.201Z",
+          "last_event_at": "2026-11-10T09:06:39.976Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv1_first_play",
+          "event_count": 73,
+          "payload_bytes": 9167,
+          "unique_sessions": 73,
+          "unique_users": 71,
+          "first_event_at": "2026-10-28T19:46:23.813Z",
+          "last_event_at": "2026-11-10T09:04:58.872Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "free_idle_resume",
+          "event_count": 67,
+          "payload_bytes": 8429,
+          "unique_sessions": 67,
+          "unique_users": 67,
+          "first_event_at": "2026-10-29T13:21:42.201Z",
+          "last_event_at": "2026-11-10T09:07:04.274Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv1_auto",
+          "event_count": 66,
+          "payload_bytes": 8296,
+          "unique_sessions": 66,
+          "unique_users": 66,
+          "first_event_at": "2026-10-28T19:46:23.813Z",
+          "last_event_at": "2026-11-10T09:07:04.274Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "active_180s",
+          "event_count": 53,
+          "payload_bytes": 6640,
+          "unique_sessions": 53,
+          "unique_users": 44,
+          "first_event_at": "2026-10-28T19:51:19.597Z",
+          "last_event_at": "2026-11-10T09:03:18.653Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "ink_full_hint",
+          "event_count": 44,
+          "payload_bytes": 5530,
+          "unique_sessions": 44,
+          "unique_users": 44,
+          "first_event_at": "2026-10-29T12:05:18.331Z",
+          "last_event_at": "2026-11-10T09:05:19.534Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv1_clear",
+          "event_count": 40,
+          "payload_bytes": 5022,
+          "unique_sessions": 40,
+          "unique_users": 40,
+          "first_event_at": "2026-10-28T19:47:27.57Z",
+          "last_event_at": "2026-11-10T09:04:15.246Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "loaded_mobile",
+          "event_count": 39,
+          "payload_bytes": 4836,
+          "unique_sessions": 39,
+          "unique_users": 24,
+          "first_event_at": "2026-10-28T23:22:48.048Z",
+          "last_event_at": "2026-11-10T09:02:28.967Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv2_start",
+          "event_count": 39,
+          "payload_bytes": 4896,
+          "unique_sessions": 39,
+          "unique_users": 39,
+          "first_event_at": "2026-10-28T19:47:27.57Z",
+          "last_event_at": "2026-11-10T09:04:15.246Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv2_auto",
+          "event_count": 32,
+          "payload_bytes": 4014,
+          "unique_sessions": 32,
+          "unique_users": 32,
+          "first_event_at": "2026-10-28T19:47:27.57Z",
+          "last_event_at": "2026-11-10T09:04:15.246Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv2_first_play",
+          "event_count": 29,
+          "payload_bytes": 3636,
+          "unique_sessions": 29,
+          "unique_users": 29,
+          "first_event_at": "2026-10-28T19:47:27.57Z",
+          "last_event_at": "2026-11-10T09:03:39.712Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "active_300s",
+          "event_count": 28,
+          "payload_bytes": 3522,
+          "unique_sessions": 28,
+          "unique_users": 26,
+          "first_event_at": "2026-10-28T20:12:48.172Z",
+          "last_event_at": "2026-11-10T09:05:20.108Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv2_clear",
+          "event_count": 27,
+          "payload_bytes": 3384,
+          "unique_sessions": 27,
+          "unique_users": 27,
+          "first_event_at": "2026-10-28T19:51:19.597Z",
+          "last_event_at": "2026-11-10T09:04:08.811Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv3_start",
+          "event_count": 27,
+          "payload_bytes": 3384,
+          "unique_sessions": 27,
+          "unique_users": 27,
+          "first_event_at": "2026-10-28T19:51:19.597Z",
+          "last_event_at": "2026-11-10T09:04:08.811Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv3_first_play",
+          "event_count": 25,
+          "payload_bytes": 3132,
+          "unique_sessions": 25,
+          "unique_users": 25,
+          "first_event_at": "2026-10-28T19:51:19.597Z",
+          "last_event_at": "2026-11-10T09:04:08.811Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv3_auto",
+          "event_count": 22,
+          "payload_bytes": 2754,
+          "unique_sessions": 22,
+          "unique_users": 22,
+          "first_event_at": "2026-10-28T19:51:19.597Z",
+          "last_event_at": "2026-11-10T09:04:08.811Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv3_clear",
+          "event_count": 19,
+          "payload_bytes": 2382,
+          "unique_sessions": 19,
+          "unique_users": 19,
+          "first_event_at": "2026-10-28T19:51:54.876Z",
+          "last_event_at": "2026-11-10T09:05:39.389Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "return_launch",
+          "event_count": 19,
+          "payload_bytes": 2412,
+          "unique_sessions": 19,
+          "unique_users": 7,
+          "first_event_at": "2026-10-28T19:48:17.718Z",
+          "last_event_at": "2026-11-10T12:43:39.584Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv4_start",
+          "event_count": 18,
+          "payload_bytes": 2263,
+          "unique_sessions": 18,
+          "unique_users": 18,
+          "first_event_at": "2026-10-28T20:11:01.14Z",
+          "last_event_at": "2026-11-10T09:05:39.389Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv4_first_play",
+          "event_count": 17,
+          "payload_bytes": 2137,
+          "unique_sessions": 17,
+          "unique_users": 17,
+          "first_event_at": "2026-10-28T20:12:03.107Z",
+          "last_event_at": "2026-11-10T09:05:39.389Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "session_left",
+          "event_count": 16,
+          "payload_bytes": 3583,
+          "unique_sessions": 16,
+          "unique_users": 14,
+          "first_event_at": "2026-10-28T20:00:11.105Z",
+          "last_event_at": "2026-11-10T12:43:43.129Z"
+        },
+        {
+          "event_kind": "standard",
+          "event_name": "advertisement_interstitial_failed",
+          "event_count": 15,
+          "payload_bytes": 0,
+          "unique_sessions": 6,
+          "unique_users": 4,
+          "first_event_at": "2026-11-01T07:49:57.442Z",
+          "last_event_at": "2026-11-06T05:16:37.431Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv4_clear",
+          "event_count": 13,
+          "payload_bytes": 1633,
+          "unique_sessions": 13,
+          "unique_users": 13,
+          "first_event_at": "2026-10-28T20:12:48.172Z",
+          "last_event_at": "2026-11-10T09:08:15.995Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv5_start",
+          "event_count": 13,
+          "payload_bytes": 1633,
+          "unique_sessions": 13,
+          "unique_users": 13,
+          "first_event_at": "2026-10-28T20:12:48.172Z",
+          "last_event_at": "2026-11-10T09:08:15.995Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "active_600s",
+          "event_count": 12,
+          "payload_bytes": 1509,
+          "unique_sessions": 12,
+          "unique_users": 11,
+          "first_event_at": "2026-10-30T12:58:33.46Z",
+          "last_event_at": "2026-11-10T09:10:35.724Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv5_first_play",
+          "event_count": 12,
+          "payload_bytes": 1507,
+          "unique_sessions": 12,
+          "unique_users": 12,
+          "first_event_at": "2026-10-28T20:15:08.504Z",
+          "last_event_at": "2026-11-10T09:08:45.265Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv4_auto",
+          "event_count": 11,
+          "payload_bytes": 1381,
+          "unique_sessions": 11,
+          "unique_users": 11,
+          "first_event_at": "2026-10-28T20:11:01.14Z",
+          "last_event_at": "2026-11-10T09:05:39.389Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv5_auto",
+          "event_count": 11,
+          "payload_bytes": 1381,
+          "unique_sessions": 11,
+          "unique_users": 11,
+          "first_event_at": "2026-10-28T20:12:48.172Z",
+          "last_event_at": "2026-11-10T09:08:15.995Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "lv5_clear",
+          "event_count": 9,
+          "payload_bytes": 1129,
+          "unique_sessions": 9,
+          "unique_users": 9,
+          "first_event_at": "2026-10-28T20:20:17.826Z",
+          "last_event_at": "2026-11-10T09:07:40.104Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "tutorial_skip",
+          "event_count": 9,
+          "payload_bytes": 1132,
+          "unique_sessions": 9,
+          "unique_users": 9,
+          "first_event_at": "2026-10-29T22:23:00.459Z",
+          "last_event_at": "2026-11-10T09:02:04.428Z"
+        },
+        {
+          "event_kind": "standard",
+          "event_name": "advertisement_interstitial_opened",
+          "event_count": 7,
+          "payload_bytes": 0,
+          "unique_sessions": 6,
+          "unique_users": 2,
+          "first_event_at": "2026-11-01T07:55:54.292Z",
+          "last_event_at": "2026-11-07T01:46:07.847Z"
+        },
+        {
+          "event_kind": "custom",
+          "event_name": "active_900s",
+          "event_count": 6,
+          "payload_bytes": 757,
+          "unique_sessions": 6,
+          "unique_users": 6,
+          "first_event_at": "2026-11-01T06:56:49.928Z",
+          "last_event_at": "2026-11-10T09:05:45.216Z"
+        },
+        {
+          "event_kind": "standard",
+          "event_name": "advertisement_interstitial_closed",
+          "event_count": 6,
+          "payload_bytes": 0,
+          "unique_sessions": 5,
+          "unique_users": 1,
+          "first_event_at": "2026-11-01T08:29:31.93Z",
+          "last_event_at": "2026-11-07T01:46:07.847Z"
+        }
+      ],
+      "omitted_event_types": 0,
+      "sessions": {
+        "session_count": 442,
+        "identified_users": 318,
+        "avg_duration_seconds": 225.65643212669679,
+        "p50_duration_seconds": 0,
+        "p95_duration_seconds": 591.4500122070312,
+        "max_duration_seconds": 21847.356,
+        "latest_session_end": "2026-11-10T12:43:43.129Z"
+      },
+      "processed_at": "2026-11-10T14:00:28.418Z"
+    },
+    "events_page": {
+      "next_cursor": null,
+      "limit": 100
+    }
+  }
+}

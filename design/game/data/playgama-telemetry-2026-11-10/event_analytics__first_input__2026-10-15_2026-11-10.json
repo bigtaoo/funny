@@ -1,0 +1,322 @@
+{
+  "request": {
+    "tool": "get_game_telemetry_event_analytics",
+    "dateFrom": "2026-10-15",
+    "dateTo": "2026-11-10",
+    "eventKind": "custom",
+    "eventName": "first_input"
+  },
+  "response": {
+    "schema_version": "2",
+    "application_id": "cmvsh0a0x0afgfx0h5r76n6wa",
+    "period": {
+      "from": "2026-10-15T00:00:00Z",
+      "to_exclusive": "2026-11-11T00:00:00Z"
+    },
+    "generated_at": "2026-11-10T12:33:34.636666385Z",
+    "analytics": {
+      "event": {
+        "event_kind": "custom",
+        "event_name": "first_input",
+        "event_count": 205,
+        "payload_bytes": 31255,
+        "unique_sessions": 205,
+        "unique_users": 185,
+        "first_event_at": "2026-10-28T19:45:57.309Z",
+        "last_event_at": "2026-11-10T09:22:28.37Z"
+      },
+      "fields": [
+        {
+          "field_name": "build_version",
+          "present_count": 205,
+          "unique_sessions": 205,
+          "unique_users": 185,
+          "types": {
+            "null": 0,
+            "number": 0,
+            "string": 205,
+            "boolean": 0,
+            "object": 0,
+            "array": 0,
+            "invalid": 0,
+            "suppressed": 0
+          },
+          "numeric": {
+            "count": 0,
+            "sum": 0
+          },
+          "boolean": {
+            "true": 0,
+            "false": 0
+          },
+          "categorical_cardinality": 1,
+          "values_approximate": false
+        },
+        {
+          "field_name": "day",
+          "present_count": 205,
+          "unique_sessions": 205,
+          "unique_users": 185,
+          "types": {
+            "null": 0,
+            "number": 205,
+            "string": 0,
+            "boolean": 0,
+            "object": 0,
+            "array": 0,
+            "invalid": 0,
+            "suppressed": 0
+          },
+          "numeric": {
+            "count": 205,
+            "sum": 24,
+            "avg": 0.11707317073170732,
+            "min": 0,
+            "max": 7,
+            "p10": 0,
+            "p50": 0,
+            "p90": 0,
+            "p99": 6
+          },
+          "boolean": {
+            "true": 0,
+            "false": 0
+          },
+          "categorical_cardinality": 0,
+          "values_approximate": false
+        },
+        {
+          "field_name": "device",
+          "present_count": 205,
+          "unique_sessions": 205,
+          "unique_users": 185,
+          "types": {
+            "null": 0,
+            "number": 0,
+            "string": 205,
+            "boolean": 0,
+            "object": 0,
+            "array": 0,
+            "invalid": 0,
+            "suppressed": 0
+          },
+          "numeric": {
+            "count": 0,
+            "sum": 0
+          },
+          "boolean": {
+            "true": 0,
+            "false": 0
+          },
+          "categorical_cardinality": 3,
+          "values_approximate": false
+        },
+        {
+          "field_name": "focus",
+          "present_count": 205,
+          "unique_sessions": 205,
+          "unique_users": 185,
+          "types": {
+            "null": 0,
+            "number": 0,
+            "string": 0,
+            "boolean": 205,
+            "object": 0,
+            "array": 0,
+            "invalid": 0,
+            "suppressed": 0
+          },
+          "numeric": {
+            "count": 0,
+            "sum": 0
+          },
+          "boolean": {
+            "true": 8,
+            "false": 197
+          },
+          "categorical_cardinality": 2,
+          "values_approximate": false
+        },
+        {
+          "field_name": "form",
+          "present_count": 205,
+          "unique_sessions": 205,
+          "unique_users": 185,
+          "types": {
+            "null": 0,
+            "number": 0,
+            "string": 205,
+            "boolean": 0,
+            "object": 0,
+            "array": 0,
+            "invalid": 0,
+            "suppressed": 0
+          },
+          "numeric": {
+            "count": 0,
+            "sum": 0
+          },
+          "boolean": {
+            "true": 0,
+            "false": 0
+          },
+          "categorical_cardinality": 3,
+          "values_approximate": false
+        },
+        {
+          "field_name": "input",
+          "present_count": 205,
+          "unique_sessions": 205,
+          "unique_users": 185,
+          "types": {
+            "null": 0,
+            "number": 0,
+            "string": 0,
+            "boolean": 205,
+            "object": 0,
+            "array": 0,
+            "invalid": 0,
+            "suppressed": 0
+          },
+          "numeric": {
+            "count": 0,
+            "sum": 0
+          },
+          "boolean": {
+            "true": 205,
+            "false": 0
+          },
+          "categorical_cardinality": 1,
+          "values_approximate": false
+        },
+        {
+          "field_name": "load_sec",
+          "present_count": 205,
+          "unique_sessions": 205,
+          "unique_users": 185,
+          "types": {
+            "null": 0,
+            "number": 205,
+            "string": 0,
+            "boolean": 0,
+            "object": 0,
+            "array": 0,
+            "invalid": 0,
+            "suppressed": 0
+          },
+          "numeric": {
+            "count": 205,
+            "sum": 5104,
+            "avg": 24.897560975609757,
+            "min": 0,
+            "max": 2230,
+            "p10": 1,
+            "p50": 2,
+            "p90": 12,
+            "p99": 396
+          },
+          "boolean": {
+            "true": 0,
+            "false": 0
+          },
+          "categorical_cardinality": 0,
+          "values_approximate": false
+        },
+        {
+          "field_name": "session",
+          "present_count": 205,
+          "unique_sessions": 205,
+          "unique_users": 185,
+          "types": {
+            "null": 0,
+            "number": 205,
+            "string": 0,
+            "boolean": 0,
+            "object": 0,
+            "array": 0,
+            "invalid": 0,
+            "suppressed": 0
+          },
+          "numeric": {
+            "count": 205,
+            "sum": 266,
+            "avg": 1.2975609756097561,
+            "min": 1,
+            "max": 7,
+            "p10": 1,
+            "p50": 1,
+            "p90": 2,
+            "p99": 5
+          },
+          "boolean": {
+            "true": 0,
+            "false": 0
+          },
+          "categorical_cardinality": 0,
+          "values_approximate": false
+        },
+        {
+          "field_name": "touch",
+          "present_count": 205,
+          "unique_sessions": 205,
+          "unique_users": 185,
+          "types": {
+            "null": 0,
+            "number": 0,
+            "string": 0,
+            "boolean": 205,
+            "object": 0,
+            "array": 0,
+            "invalid": 0,
+            "suppressed": 0
+          },
+          "numeric": {
+            "count": 0,
+            "sum": 0
+          },
+          "boolean": {
+            "true": 20,
+            "false": 185
+          },
+          "categorical_cardinality": 2,
+          "values_approximate": false
+        },
+        {
+          "field_name": "wall_sec",
+          "present_count": 205,
+          "unique_sessions": 205,
+          "unique_users": 185,
+          "types": {
+            "null": 0,
+            "number": 205,
+            "string": 0,
+            "boolean": 0,
+            "object": 0,
+            "array": 0,
+            "invalid": 0,
+            "suppressed": 0
+          },
+          "numeric": {
+            "count": 205,
+            "sum": 7641,
+            "avg": 37.27317073170732,
+            "min": 1,
+            "max": 2240,
+            "p10": 4,
+            "p50": 10,
+            "p90": 35,
+            "p99": 535
+          },
+          "boolean": {
+            "true": 0,
+            "false": 0
+          },
+          "categorical_cardinality": 0,
+          "values_approximate": false
+        }
+      ],
+      "fields_truncated": false,
+      "processed_at": "2026-11-10T12:30:29.437Z"
+    }
+  }
+}
