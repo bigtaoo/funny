@@ -20,13 +20,14 @@ import { clientPlatformName } from './clientPlatform';
 
 /**
  * Whether this build may send the player to a page outside the game at all. WeChat has no browser
- * to open; Y8 forbids any outbound link in an uploaded game (design/game/WEB_PORTALS.md §10). Every
+ * to open; Y8 forbids any outbound link in an uploaded game (design/game/WEB_PORTALS.md §10), and the
+ * Playgama build lets no request leave the portal (§11). Every
  * surface that draws a link (privacy / terms) checks this and leaves the link out, and
  * {@link openExternalUrl} refuses as the backstop.
  */
 export function canOpenExternalLinks(): boolean {
   const p = clientPlatformName();
-  return p !== 'wechat' && p !== 'y8';
+  return p !== 'wechat' && p !== 'y8' && p !== 'playgama';
 }
 
 export function openExternalUrl(url: string): void {

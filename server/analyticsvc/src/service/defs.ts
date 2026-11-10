@@ -119,7 +119,7 @@ export interface BootFunnelRow {
  */
 export const ANON_FUNNEL_STEPS = [
   'open_desktop', 'open_mobile', 'loaded_desktop', 'loaded_mobile', 'alive_60s',
-  'tutorial_start', 'beat_unit', 'beat_building', 'beat_spell', 'graduate',
+  'tutorial_start', 'beat_unit', 'beat_unit_press', 'beat_unit_reject', 'beat_building', 'beat_spell', 'graduate',
   'free_idle_prompt', 'free_idle_resume', 'free_won', 'tutorial_complete', 'tutorial_skip',
   'lv1_auto', 'lv1_start', 'lv1_first_play', 'lv1_play_hint', 'lv1_clear',
   'lv2_auto', 'lv2_start', 'lv2_first_play', 'lv2_clear', 'lv3_auto', 'lv3_start', 'lv3_first_play', 'lv3_clear',

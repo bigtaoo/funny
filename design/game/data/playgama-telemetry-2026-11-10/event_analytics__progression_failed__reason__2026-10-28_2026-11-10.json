@@ -1,0 +1,98 @@
+{
+  "request": {
+    "tool": "get_game_telemetry_event_analytics",
+    "dateFrom": "2026-10-28",
+    "dateTo": "2026-11-10",
+    "eventKind": "custom",
+    "eventName": "progression_failed",
+    "fieldName": "reason"
+  },
+  "response": {
+    "schema_version": "2",
+    "application_id": "cmvsh0a0x0afgfx0h5r76n6wa",
+    "period": {
+      "from": "2026-10-28T00:00:00Z",
+      "to_exclusive": "2026-11-11T00:00:00Z"
+    },
+    "generated_at": "2026-11-10T14:07:22.096809448Z",
+    "analytics": {
+      "event": {
+        "event_kind": "custom",
+        "event_name": "progression_failed",
+        "event_count": 156,
+        "payload_bytes": 61813,
+        "unique_sessions": 87,
+        "unique_users": 80,
+        "first_event_at": "2026-10-28T19:47:44.185Z",
+        "last_event_at": "2026-11-10T11:38:34.342Z"
+      },
+      "fields": [
+        {
+          "field_name": "reason",
+          "present_count": 156,
+          "unique_sessions": 87,
+          "unique_users": 80,
+          "types": {
+            "null": 0,
+            "number": 0,
+            "string": 156,
+            "boolean": 0,
+            "object": 0,
+            "array": 0,
+            "invalid": 0,
+            "suppressed": 0
+          },
+          "numeric": {
+            "count": 0,
+            "sum": 0
+          },
+          "boolean": {
+            "true": 0,
+            "false": 0
+          },
+          "categorical_cardinality": 5,
+          "values": [
+            {
+              "value_type": "string",
+              "value": "lost",
+              "event_count": 84,
+              "unique_sessions": 47,
+              "unique_users": 43
+            },
+            {
+              "value_type": "string",
+              "value": "left",
+              "event_count": 51,
+              "unique_sessions": 39,
+              "unique_users": 36
+            },
+            {
+              "value_type": "string",
+              "value": "skipped",
+              "event_count": 9,
+              "unique_sessions": 9,
+              "unique_users": 9
+            },
+            {
+              "value_type": "string",
+              "value": "superseded",
+              "event_count": 9,
+              "unique_sessions": 3,
+              "unique_users": 3
+            },
+            {
+              "value_type": "string",
+              "value": "gave_up",
+              "event_count": 3,
+              "unique_sessions": 3,
+              "unique_users": 3
+            }
+          ],
+          "values_approximate": false
+        }
+      ],
+      "fields_truncated": false,
+      "processed_at": "2026-11-10T14:00:28.418Z"
+    }
+  }
+}

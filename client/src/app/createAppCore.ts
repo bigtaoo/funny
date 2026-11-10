@@ -332,7 +332,8 @@ export function createAppCore(platform: IPlatform, views: AppViews): AppCore {
    */
   function statsNoticePending(): boolean {
     const flags = saveManager.get().flags;
-    return platform.entryNoticeOnly === true && flags[GDPR_CONSENT_FLAG] === undefined
+    // An offline-only build (IPlatform.offlineOnly) sends nothing of ours, so there is nothing to tell.
+    return platform.entryNoticeOnly === true && platform.offlineOnly !== true && flags[GDPR_CONSENT_FLAG] === undefined
       && flags[AGE_DECLARED_FLAG] !== false && !needsConsentChoice();
   }
 
@@ -362,7 +363,8 @@ export function createAppCore(platform: IPlatform, views: AppViews): AppCore {
   let entryNoticeOffered = false;
   let entryNoticeOpen: { terms: boolean; stats: boolean; consent: boolean; shownAt: number } | null = null;
   function offerEntryNotice(host: EntryNoticeHost): void {
-    if (!platform.entryNoticeOnly || !host.showEntryNotice) return;
+    // Offline-only (IPlatform.offlineOnly): we collect nothing and the portal runs its own consent.
+    if (!platform.entryNoticeOnly || platform.offlineOnly || !host.showEntryNotice) return;
     if (entryNoticeOpen) { mountEntryNotice(host, entryNoticeOpen); return; }
     if (entryNoticeOffered) return;
     const flags = saveManager.get().flags;

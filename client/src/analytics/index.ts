@@ -90,11 +90,13 @@ export function countDeclinedLaunch(): void {
  * (ONBOARDING_DESIGN §17.7): the tutorial free fight's idle prompt / resume / win, and per early level
  * `lvN_auto` (the chain banner's countdown started it, no tap) and `lvN_first_play` (first card played)
  * — chaining made `lvN_start` count players who were already leaving. Must match analyticsvc's `ANON_FUNNEL_STEPS` (service/defs.ts) and the `t` enum on
- * `GET /analytics/config`; the server drops anything else.
+ * `GET /analytics/config`; the server drops anything else. Since 2026-11-10 (ONBOARDING_DESIGN §19):
+ * `beat_unit_press` (first touch of a card or the board on the tutorial's first beat) and
+ * `beat_unit_reject` (a play refused there).
  */
 export const ANONYMOUS_FUNNEL_STEPS = [
   'open_desktop', 'open_mobile', 'loaded_desktop', 'loaded_mobile', 'alive_60s',
-  'tutorial_start', 'beat_unit', 'beat_building', 'beat_spell', 'graduate',
+  'tutorial_start', 'beat_unit', 'beat_unit_press', 'beat_unit_reject', 'beat_building', 'beat_spell', 'graduate',
   'free_idle_prompt', 'free_idle_resume', 'free_won', 'tutorial_complete', 'tutorial_skip',
   'lv1_auto', 'lv1_start', 'lv1_first_play', 'lv1_play_hint', 'lv1_clear',
   'lv2_auto', 'lv2_start', 'lv2_first_play', 'lv2_clear', 'lv3_auto', 'lv3_start', 'lv3_first_play', 'lv3_clear',
@@ -106,6 +108,31 @@ export type AnonymousFunnelStep = (typeof ANONYMOUS_FUNNEL_STEPS)[number];
 
 /** Steps already ticked this launch — see {@link countAnonymousFunnelStep}. */
 let anonFunnelSent = new Set<string>();
+
+/**
+ * A second, platform-owned copy of the events (WEB_PORTALS.md §11.6: the offline Playgama build sends
+ * them to Bridge analytics, since our own pipeline has no base URL there). It sees every `track()`
+ * call and each funnel step once per launch, ahead of the consent and base-URL gates: the receiving
+ * platform runs its own consent flow. Null everywhere else.
+ */
+let eventMirror: EventMirror | null = null;
+const mirroredSteps = new Set<string>();
+
+/** `kind` tells a `track()` call from a funnel step: some names (`tutorial_start`, …) are both. */
+export type EventMirror = (event: string, props: Record<string, unknown>, kind: 'event' | 'step') => void;
+
+export function setEventMirror(fn: EventMirror | null): void {
+  eventMirror = fn;
+}
+
+function mirror(event: string, props: Record<string, unknown>, kind: 'event' | 'step'): void {
+  if (!eventMirror) return;
+  try {
+    eventMirror(event, props, kind);
+  } catch {
+    /* a mirror must never break tracking */
+  }
+}
 
 /**
  * Tick the anonymous, aggregate first-session funnel counter (COMPLIANCE_GLOBAL §3.3b,
@@ -123,6 +150,10 @@ let anonFunnelSent = new Set<string>();
  * offline (no base URL). Safe to call from anywhere, unconditionally.
  */
 export function countAnonymousFunnelStep(step: AnonymousFunnelStep): void {
+  if (!mirroredSteps.has(step) && (ANONYMOUS_FUNNEL_STEPS as readonly string[]).includes(step)) {
+    mirroredSteps.add(step);
+    mirror(step, {}, 'step');
+  }
   if (!bootCounterBase) return;
   if (!(ANONYMOUS_FUNNEL_STEPS as readonly string[]).includes(step)) return; // JS callers / stale keys
   if (anonFunnelSent.has(step)) return;
@@ -375,6 +406,7 @@ export function click(id: string, extra: Record<string, unknown> = {}): void {
 
 /** Track a named event with arbitrary props (synchronous, non-blocking). */
 export function track(event: string, props: Record<string, unknown> = {}): void {
+  mirror(event, props, 'event');
   // screen_view bookkeeping + the nav_checkpoint companion event run ahead of every gate below.
   // Ahead of the consent gate so `scenes_visited` and the scene funnel still see the pre-consent
   // part of the session (those events are buffered, not discarded), and ahead of the

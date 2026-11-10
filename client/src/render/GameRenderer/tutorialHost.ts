@@ -15,6 +15,7 @@ export function buildTutorialHost(core: GameRendererCore, config: TutorialConfig
     highlightBuildingLane: (col) => core.boardView.showBuildingHighlights([col], core.localBuildRow),
     clearLaneHighlights: () => core.boardView.clearHighlights(),
     handSlotCenter: (i) => core.handView.slotCenter(i),
+    focusHandSlot: (i) => core.handView.setFocusCard(i),
     buildCardGhost: (i) => core.input.buildCardGhost(i),
     // Graduation, part 1: the scripted victory moment — WIN banner + stinger, the same pair a real
     // game_over shows (the tutorial level never actually decides a winner, §3.5). The scene stays up:

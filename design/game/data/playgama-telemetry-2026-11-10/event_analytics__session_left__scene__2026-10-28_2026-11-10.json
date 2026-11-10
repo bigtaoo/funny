@@ -1,0 +1,98 @@
+{
+  "request": {
+    "tool": "get_game_telemetry_event_analytics",
+    "dateFrom": "2026-10-28",
+    "dateTo": "2026-11-10",
+    "eventKind": "custom",
+    "eventName": "session_left",
+    "fieldName": "scene"
+  },
+  "response": {
+    "schema_version": "2",
+    "application_id": "cmvsh0a0x0afgfx0h5r76n6wa",
+    "period": {
+      "from": "2026-10-28T00:00:00Z",
+      "to_exclusive": "2026-11-11T00:00:00Z"
+    },
+    "generated_at": "2026-11-10T14:07:22.141977837Z",
+    "analytics": {
+      "event": {
+        "event_kind": "custom",
+        "event_name": "session_left",
+        "event_count": 16,
+        "payload_bytes": 3583,
+        "unique_sessions": 16,
+        "unique_users": 14,
+        "first_event_at": "2026-10-28T20:00:11.105Z",
+        "last_event_at": "2026-11-10T12:43:43.129Z"
+      },
+      "fields": [
+        {
+          "field_name": "scene",
+          "present_count": 16,
+          "unique_sessions": 16,
+          "unique_users": 14,
+          "types": {
+            "null": 0,
+            "number": 0,
+            "string": 16,
+            "boolean": 0,
+            "object": 0,
+            "array": 0,
+            "invalid": 0,
+            "suppressed": 0
+          },
+          "numeric": {
+            "count": 0,
+            "sum": 0
+          },
+          "boolean": {
+            "true": 0,
+            "false": 0
+          },
+          "categorical_cardinality": 5,
+          "values": [
+            {
+              "value_type": "string",
+              "value": "unknown",
+              "event_count": 6,
+              "unique_sessions": 6,
+              "unique_users": 6
+            },
+            {
+              "value_type": "string",
+              "value": "ResultScene",
+              "event_count": 4,
+              "unique_sessions": 4,
+              "unique_users": 4
+            },
+            {
+              "value_type": "string",
+              "value": "LobbyScene",
+              "event_count": 3,
+              "unique_sessions": 3,
+              "unique_users": 3
+            },
+            {
+              "value_type": "string",
+              "value": "CampaignMapScene",
+              "event_count": 2,
+              "unique_sessions": 2,
+              "unique_users": 2
+            },
+            {
+              "value_type": "string",
+              "value": "GameScene",
+              "event_count": 1,
+              "unique_sessions": 1,
+              "unique_users": 1
+            }
+          ],
+          "values_approximate": false
+        }
+      ],
+      "fields_truncated": false,
+      "processed_at": "2026-11-10T14:00:28.418Z"
+    }
+  }
+}
