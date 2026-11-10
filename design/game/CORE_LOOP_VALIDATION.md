@@ -1,6 +1,6 @@
 # 核心玩法验证：塔防/策略玩家留存实验
 
-> 状态：**冻结，实验未开始**（2026-10-20 立项；2026-10-21 招募渠道走不通，用户决定项目整体冻结，原因见 §5）· 权威：本文（CrazyGames Basic Launch 被拒之后「项目继续还是止损」的判定实验）· 相关：[`CRAZYGAMES_LAUNCH.md`](CRAZYGAMES_LAUNCH.md)（被拒经过）、[`RETENTION_LAUNCH_PLAN.md`](RETENTION_LAUNCH_PLAN.md)（门户留存计划，已被本文接替）、[`ONBOARDING_DESIGN.md`](ONBOARDING_DESIGN.md)、[`WEB_PORTALS.md`](WEB_PORTALS.md)（自测门槛 §1）
+> 状态：**冻结，实验未开始**（2026-10-20 立项；2026-10-21 招募渠道走不通，用户决定项目整体冻结，原因见 §5；2026-11-02 定下重启路径：iOS 过审后用 Apple Search Ads 招募，见 §5.2）· 权威：本文（CrazyGames Basic Launch 被拒之后「项目继续还是止损」的判定实验）· 相关：[`CRAZYGAMES_LAUNCH.md`](CRAZYGAMES_LAUNCH.md)（被拒经过）、[`RETENTION_LAUNCH_PLAN.md`](RETENTION_LAUNCH_PLAN.md)（门户留存计划，已被本文接替）、[`ONBOARDING_DESIGN.md`](ONBOARDING_DESIGN.md)、[`WEB_PORTALS.md`](WEB_PORTALS.md)（自测门槛 §1）
 
 ## 1. 为什么做这个实验
 
@@ -106,3 +106,34 @@ CrazyGames 2026-10-09..10-17 约 1,700 个真人新号（数据 2026-10-20 拉�
 - 先解决招募渠道：Reddit 申诉成功、找到允许自荐的塔防/策略 Discord 或论坛，或者改用小额定向买量。
 - 若改用买量，要先在 §2 改样本定义（「被广告吸引来的」不等于「主动从社区找来的」），再发第一条。
 - 3 周时间盒从第一条招募发出时起算。站点构建、来源归因和报表都已上线，不用再改代码；草稿在 `portal-uploads/RECRUIT_TD_PLAYERS.md`。
+
+### 5.2 2026-11-02：Playgama 数据，以及重启路径
+
+**Playgama Sandbox**（2026-11-01 用户在 Playgama 分享 / 推广一次带来的流量，几乎全是桌面；控制台数据 2026-11-02 读取）
+
+| 指标 | 实际 | Playgama 门槛 |
+|---|---|---|
+| 启动 → 加载完成 | 297 → 256（86%） | — |
+| 有效游玩（≥ 30 秒） | 80（只占加载完成的 31%） | 100 |
+| 平均游玩时长 | 4:12（≥ 5 分钟的只有 16 局，均值靠它们撑） | 5:00 |
+| 每局广告数 | 约 0（全部只有 2 次插屏） | 0.30 |
+| D1 | 0/13 | — |
+
+- 广告≈0 是我们自己的门控造成的：Playgama 走 `interstitialOnTap`，lv1–5 `skipAd`，首通走连关横幅、不进结算页，首通结算又带 `autoContinueSec`。新玩家大约一小时才看到第一个广告。
+- 第四个门户，D1 仍为 0；最大的漏点仍是前 30 秒。
+
+**方向判断**
+
+- 所有门户 D1≈0，连打得深的人也不回来（§1），说明问题首先在留存，不只是「渠道不对」。改做 App 并不会多出免费流量，App 只能买量，而且对留存的要求更高。
+- 但门户玩家走不到 PvP / SLG / 养成，所以本文要回答的问题（主动找这类玩法的人会不会回来）仍然没有测过。
+- 门户不再做大的优化；Playgama 最多做一次专属广告节奏的小改动，只为过 Sandbox，不参与本文判定。
+
+**重启路径（用户 2026-11-02 选定）**
+
+1. 等 iOS build 19 过审（见 [`IOS_RELEASE.md`](IOS_RELEASE.md) §12）。
+2. 先按 §5.1 的要求改 §2 样本定义：允许付费定向流量（「被广告吸引来的」单独定义），再开投。
+3. Apple Search Ads 小额投放：关键词偏皇室战争 / 塔防，预算几百美元封顶；3 周时间盒从开投起算。
+4. 判定线不变：n ≥ 30、D1 ≥ 10%、保守会话中位数 ≥ 8 分钟。达标 → 转 App 方向；不达标 → 维护 / 作品集。
+5. 已知缺口：客户端没接 AdServices attribution token，分不出 ASA 和自然安装。iOS 自然量约为 0，先用投放期间 `platform=ios` 的新账号近似；要精确归因得补代码并重新提审，这次不做。
+
+备选（未选）：直接对网页版 `play.gamestao.com/?src=` 小额定向买量，不用等审核。

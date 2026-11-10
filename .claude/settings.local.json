@@ -10,7 +10,12 @@
       "Bash(node -e \"const p=require\\('./package.json'\\); console.log\\(JSON.stringify\\(p.scripts,null,2\\)\\); console.log\\('workspaces:',JSON.stringify\\(p.workspaces\\)\\)\")",
       "Bash(git -C D:/funny branch --show-current)",
       "Bash(git -C D:/funny checkout -b 16.07.2026 main)",
-      "Bash(git merge *)"
+      "Bash(git merge *)",
+      "Bash(node C:/Users/taowa/.claude/scheduled-tasks/report-moderation-lib/modq.mjs list)",
+      "Bash(echo \"EXIT=$?\")",
+      "Read(//c/Users/taowa/.claude/scheduled-tasks/report-moderation-lib/**)",
+      "Bash(date -Iseconds)",
+      "Bash(echo \"EXIT $?\")"
     ],
     "defaultMode": "bypassPermissions"
   }
