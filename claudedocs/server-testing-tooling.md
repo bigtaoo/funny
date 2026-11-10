@@ -910,6 +910,12 @@ worktree 一律加 `--skip-install`。
 main 上重跑同一 job 也一样挂，不是代码回归。中间试过把 runner 钉到 `ubuntu-24.04`：照样慢，**和镜像无关**，已撤回。
 artifact 存储配额（`Artifact storage quota has been hit`）也是私有仓库才有的，同一个来源。
 
+**同日起 `e2e` job 只在手动触发时跑**（`if: github.event_name == 'workflow_dispatch'`）：仓库改私有是因为项目
+转入低投入维护，Actions 分钟数要省。PR 和 push 到 main 都跳过它；job 被跳过不算失败，所以挂在 CI 结论上的
+8 个 `*-deploy.yml` 照常触发。代价是 main 上不再有全链路回归兜底——风险大的改动合并前，到
+Actions → CI → Run workflow 手动跑一次（选对应分支），或本机跑 `scripts/e2e-local.sh`。iOS 构建
+（`release-ios.yml`）本来就只在推 `ios-v*` tag 或手动触发时跑，没改。
+
 `test:e2e` 的 1 skipped 仍是 auction 块：它探 `NW_AUCTION_BASE`（默认 `127.0.0.1:18086`）的 `/health`，而栈里的
 auctionsvc 现在虽然起着，却只经 caddy 的 `/auction*` 暴露、没有宿主端口。要把它也收进 CI，候选做法是给这一步传
 `NW_AUCTION_BASE=http://localhost:18088`——但 caddy 的 `/health` 路由的是 worldsvc，探针要随之改，**未做**。
