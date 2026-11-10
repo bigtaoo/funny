@@ -71,7 +71,7 @@ describe('PlaygamaTelemetry matches', () => {
     expect(end({ mode: 'pvp_ai' }, 'game_end', { result: 'draw' })).toMatchObject({ reason: 'draw' });
     t.onEvent('game_start', { mode: 'pvp_ai' }, 'event');
     t.onEvent('game_end', { result: 'win' }, 'event');
-    expect(names().at(-1)).toBe('progression_completed');
+    expect(names()[names().length - 1]).toBe('progression_completed');
   });
 
   it('a prep-screen back is no match, and an end with no match open sends nothing', () => {
