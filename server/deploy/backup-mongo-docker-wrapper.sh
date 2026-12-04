@@ -14,7 +14,10 @@
 # Deliberately a SEPARATE minimal env file (just MONGO_URI), not --env-file'ing the whole app .env —
 # no reason to hand this throwaway container every Stripe/Paddle/WeChat secret too.
 #
-# Cron (daily at 2am): 0 2 * * * /root/funny/server/deploy/backup-mongo-docker-wrapper.sh >> /var/log/nw-backup.log 2>&1
+# Cron (daily at 2am): 0 2 * * * bash /root/funny/server/deploy/backup-mongo-docker-wrapper.sh >> /var/log/nw-backup.log 2>&1
+# Invoke via `bash` on purpose: the deploy does `git reset --hard`, which resets file modes to what
+# git records, so a hand-applied `chmod +x` on the box does not survive. That silently broke this
+# cron twice (2026-07-30..09-07 and 2026-09-08..12-04).
 set -euo pipefail
 
 docker run --rm \
